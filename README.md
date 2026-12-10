@@ -1,8 +1,30 @@
 # Passive Scan with AI v2
 
-이미 저장한 웹 트래픽과 Passive Scan 결과를 분석하는 로컬 보고서 도구입니다. URL별 응답 상태, 이전 결과와의 차이, 검토 후보를 HTML 대시보드에서 확인할 수 있습니다. 입력 파일을 읽는 동안 대상 사이트에 요청을 보내지 않습니다.
+GitHub Actions에서 URL을 수집하고 HTML 보고서를 만들거나, 이미 저장한 웹 트래픽과 Passive Scan 결과를 로컬에서 분석합니다. URL별 응답 상태, 이전 결과와의 차이, 검토 후보를 HTML 대시보드에서 확인할 수 있습니다.
 
-기존 `passive_scan_with_AI` 저장소의 `maim` 브랜치, 커밋 `b6ef8924b3d6092245ca69194ae59097be69a3db`의 보고서 처리 코드를 기반으로 합니다.
+기존 `passive_scan_with_AI` 저장소의 `maim` 브랜치, 커밋 `b6ef8924b3d6092245ca69194ae59097be69a3db`의 수집·보고서 처리 코드를 기반으로 합니다.
+
+## GitHub Actions에서 full 실행
+
+1. 저장소의 **Settings → Secrets and variables → Actions → New repository secret**에서 아래 설정을 등록합니다.
+2. **Actions → Passive Scan with AI v2 → Run workflow**를 엽니다.
+3. 브랜치 `main`, `mode`는 `full`을 선택합니다. AI 실행부 연결을 완료했다면 **AI 검토 포함**을 켭니다.
+4. **Run workflow**를 누릅니다. 완료한 실행의 **Artifacts → passive-recon-master-report-secured**를 다운로드합니다. 바깥 ZIP을 풀고 내부 ZIP에 `ACTIONS_CRYPTO_PASSWORD`를 입력한 뒤 HTML을 엽니다.
+
+| Secret | 등록할 값 |
+| --- | --- |
+| `TARGET_DOMAINS` | 허용된 점검 대상 호스트를 한 줄에 하나씩 입력합니다. 예를 들어 `example.com` 또는 `*.example.com` 형식입니다. |
+| `ACTIONS_CRYPTO_PASSWORD` | 수집 결과와 최종 ZIP을 보호할 암호입니다. 다운로드한 보고서를 열 때도 사용합니다. |
+| `PASSIVE_REPORT_REVIEW_ORIGIN` | AI 검토를 선택할 때 필요한 비공개 실행부의 HTTPS 기본 주소입니다. |
+| `PASSIVE_REPORT_REVIEW_TOKEN` | AI 검토 실행부와 공유하는 32자 이상 인증 토큰입니다. |
+
+`full`은 공개 출처의 URL 수집, Katana 크롤링, JavaScript 정적 분석, HTTP 응답 확인, HTML 생성을 수행합니다. 작업은 최대 20개 러너에 분산합니다. HTTP 확인은 작업당 최대 초당 10회이며 Katana는 작업당 최대 초당 50회입니다. 대상별 합산 요청량을 고려해 실행 범위를 정하세요.
+
+**기능별 패킷 분류**, **스크린샷**, **외부 자격증명 검증**은 기본 OFF입니다. **외부 자격증명 검증**을 켜려면 운영자 소유의 테스트 GitHub 토큰을 `QA_VERIFICATION_TOKEN`에도 등록합니다.
+
+AI 검토는 URL 수·응답 상태·중복·누락 집계의 품질을 검토합니다. 실제 ChatGPT 구독 호출에는 로그인된 비공개 실행부가 필요합니다. [AI 실행부 설치와 연결 방법](docs/inline-ai-review.md)
+
+필수 Secrets가 없으면 수집 시작 전에 실패하며 누락된 설정 이름을 표시합니다. AI 검토를 선택한 실행은 보고서의 검토 상태가 `completed`일 때 성공합니다. AI 결과를 받지 못한 경우 확보한 보고서를 아티팩트로 보관하고 실패를 표시합니다.
 
 ## 보고서 열기
 
