@@ -45,17 +45,17 @@ class Markup(HTMLParser):
 
 @unittest.skipUnless(shutil.which("node"), "Node.js is required for viewer navigation checks")
 class ReportNavigationTests(unittest.TestCase):
-    def evaluate(self, expression, legacy=False):
+    def evaluate(self, expression, legacy=False, setup=""):
         template = dashboard.TEMPLATE.read_text(encoding="utf-8")
 
         def section(start, end):
             return start + template.split(start, 1)[1].split(end, 1)[0]
 
         source = "\n".join([
-            section("const pageSize =", "function dateLabel("),
+            section("const labels =", "function dateLabel("),
             section("const coverageLabels=", "function hostRows()"),
             section("const urlHeaders=", "function urlFunctionLabel("),
-            section("function urlColumns(", "function assetTable()"),
+            section("function verifiedByUrl()", "function assetTable()"),
             section("function matchingTableRowIds()", "function reviewObservation("),
             section("function go(", "let detailBack=null;"),
             section("function closeDetail()", "const recordWindow ="),
@@ -68,12 +68,11 @@ class ReportNavigationTests(unittest.TestCase):
 const reports=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
 const listeners={}, elements={}, timers=new Map();
 let focus='', detailBack=null, timerId=0;
-const document={addEventListener:(type,fn)=>(listeners[type]??=[]).push(fn),
+const document={getElementById:id=>elements[id],addEventListener:(type,fn)=>(listeners[type]??=[]).push(fn),
   documentElement:{classList:{remove(){}}}};
 const window={scrollTo(){}};
 const recordWindow={open:false};
-const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const urlLink=escape, badge=escape, urlFunctionLabel=value=>value;
+const badge=value=>escape(value), urlFunctionLabel=value=>value;
 const setTimeout=fn=>{timers.set(++timerId,fn);return timerId;};
 const clearTimeout=id=>timers.delete(id);
 function flush(){const pending=[...timers.values()];timers.clear();for(const fn of pending)fn();}
@@ -88,7 +87,7 @@ function element(id,attrs={}){
     checkValidity(){return Number.isSafeInteger(this.valueAsNumber)&&this.valueAsNumber>=1&&this.valueAsNumber<=Number(this.max);},
     reportValidity(){this.reported=true;return this.checkValidity();}};
 }
-for(const id of ['pageTitle','search','downloadFilteredUrls','detailOverlay','sidebar'])elements[id]=element(id);
+for(const id of ['pageTitle','search','downloadFilteredUrls','detailOverlay','sidebar','urlExcludedOption','includeExcludedUrls'])elements[id]=element(id);
 let rendered='';
 elements.rows={get innerHTML(){return rendered;},set innerHTML(html){
   rendered=html;
@@ -98,7 +97,7 @@ elements.rows={get innerHTML(){return rendered;},set innerHTML(html){
     if(attrs.id)elements[attrs.id]=element(attrs.id,attrs);
   }
 }};
-const $=id=>elements[id];
+
 function emit(type,id,value){
   const target=elements[id]||element(id);
   if(value!==undefined)target.value=value;
@@ -119,7 +118,7 @@ function state(){return {page,query,filter,descending,focus,ids:rowIds(),html:re
         if legacy:
             for run in runs:
                 run.pop("urlCollection", None)
-        script = harness + source + "\nindexRun();view='urls';render();\nconsole.log(JSON.stringify(" + expression + "));"
+        script = harness + source + "\nindexRun();" + setup + "\nview='urls';render();\nconsole.log(JSON.stringify(" + expression + "));"
         result = subprocess.run([shutil.which("node"), "-e", script], input=json.dumps(runs),
                                 check=True, capture_output=True, text=True, timeout=10)
         return json.loads(result.stdout)
@@ -128,7 +127,7 @@ function state(){return {page,query,filter,descending,focus,ids:rowIds(),html:re
         result = self.evaluate("""(() => {
           const ascending=[state()];
           changeTablePage(2);ascending.push(state());changeTablePage(3);ascending.push(state());
-          descending=true;
+          emit('change','urlPrioritySort','name-desc');
           const backwards=[];
           for(const next of [1,2,3]){changeTablePage(next);backwards.push(state());}
           return {ascending,backwards};
@@ -147,6 +146,36 @@ function state(){return {page,query,filter,descending,focus,ids:rowIds(),html:re
         self.assertEqual(attrs["aria-describedby"], "pageRange")
         self.assertIn({"for": "pageJump"}, markup.labels)
         self.assertEqual(markup.elements["pageRange"][1]["role"], "status")
+
+    def test_rank_only_verified_scores_then_saved_evidence(self):
+        setup = """
+          run.urls=run.urls.slice(0,8);
+          ['NotProbed','200','Static(생략)','ProbeError','403','NotProbed','404','200'].forEach((s,i)=>run.urls[i][2]=s);
+          const finding=(i,id,score,changes={})=>({url:run.urls[i][0],id,title:'검토 <근거>',status:'confirmed',
+            cvssVersion:'4.0',cvssScore:score,evidence:'저장된 <확인 기록>',...changes});
+          run.verifiedFindings=[finding(4,'x',1.2),finding(4,'y',9.0),finding(5,'z',0),
+            finding(0,'p',10,{status:'reported'}),finding(3,'bad',10.9),finding(6,'missing',4,{evidence:''})];
+          run.reviews=[[run.urls[4][0],'investigating','','']];
+        """
+        result = self.evaluate("""(() => {
+          const initial=state();
+          const highest=verifiedByUrl().get(run.urls[4][0]);
+          $('includeExcludedUrls').checked=true;emit('change','includeExcludedUrls');const including=state().ids;
+          emit('change','urlPrioritySort','name-asc');const byName=state().ids;
+          emit('change','urlPrioritySort','name-desc');const byNameDesc=state().ids;
+          go('urls',{urlPrioritySort:'priority', includeExcludedUrls:false, urlEvidenceFilter:'excluded'});
+          return {initial,including,byName,byNameDesc,excluded:state().ids,detail:findingEvidence(highest)};
+        })()""", setup=setup)
+        self.assertEqual(result["initial"]["ids"], [4, 5, 1, 6, 7, 0, 3])
+        self.assertEqual(result["including"], [4, 5, 1, 6, 7, 0, 3, 2])
+        self.assertEqual(result["byName"], list(range(8)))
+        self.assertEqual(result["byNameDesc"], list(reversed(range(8))))
+        self.assertEqual(result["excluded"], [2])
+        for label in ("9.0", "0.0", "미산정", "검토 중", "근거 보기"):
+            self.assertIn(label, result["initial"]["html"])
+        self.assertIn("y · CVSS 4.0 · 9.0점", result["detail"])
+        self.assertIn("x · CVSS 4.0 · 1.2점", result["detail"])
+        self.assertIn("저장된 &lt;확인 기록&gt;", result["detail"])
 
     def test_jump_submission_and_boundary_focus(self):
         result = self.evaluate("""(() => {
@@ -194,7 +223,7 @@ function state(){return {page,query,filter,descending,focus,ids:rowIds(),html:re
         for legacy in (False, True):
             with self.subTest(legacy=legacy):
                 result = self.evaluate("""(() => {
-                  query='entry';filter='404';descending=true;changeTablePage(2);
+                  query='entry';filter='404';emit('change','urlPrioritySort','name-desc');changeTablePage(2);
                   const before=state();go('dashboard');go('urls');const returned=state();
                   savedFocus=element('chosenRow');recordWindow.open=true;closeDetail();const closed=state();
                   chooseRun(1);return {before,returned,closed,newRun:state()};

@@ -21,6 +21,7 @@ class FilteredExportTests(unittest.TestCase):
         const run={executionOptions:{mode:'collect'}}, collator=new Intl.Collator('ko',{numeric:true});
         let view='urls', query='', filter='', assetHost='', urlEvidenceFilter='', urlFunction='', urlSource='';
         let sortedTable=null, matchedTable=null;
+        let urlPrioritySort='name-asc', includeExcludedUrls=false;
         const rows=Array.from({length:35},(_,i)=>[
           'https://person:secret@docs.example.test/guide/'+i+'?token=private#anchor',
           'docs.example.test','200','문서','GAU']);
