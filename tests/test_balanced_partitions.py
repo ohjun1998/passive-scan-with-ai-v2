@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -46,11 +47,13 @@ class BalancedPartitionTests(unittest.TestCase):
             bin_dir = root / "bin"
             bin_dir.mkdir()
             subfinder = bin_dir / "subfinder"
-            subfinder.write_text('#!/bin/sh\nprintf "api.%s\\n" "$2"\n', encoding="utf-8")
+            subfinder.write_text(
+                '#!/bin/sh\nprintf "api.%s\\n%s\\nnot%s\\nother.example.test\\n" "$2" "$2" "$2"\n',
+                encoding="utf-8")
             subfinder.chmod(0o755)
             env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ["PATH"])
             domains = [f"host{index}.example.test" for index in range(21)]
-            domains += ["*.one.example.test", "*.two.example.test"]
+            domains += ["*.one.example.test", "*.two.example.test", "one.example.test"]
             (root / "targets.txt").write_text("\n".join(domains) + "\n", encoding="utf-8")
             for index in range(20):
                 subprocess.run(["bash", str(PROJECT / "subdomain_enum.sh"), f"{index:02d}"],
@@ -59,11 +62,53 @@ class BalancedPartitionTests(unittest.TestCase):
                 for domain in domains[index::20]:
                     if domain.startswith("*."):
                         host = domain[2:]
-                        expected.extend([f"wild_{host}:api.{host}", f"wild_{host}:{host}"])
+                        expected.append(f"wild_{host}:api.{host}")
                     else:
                         expected.append(f"{domain}:{domain}")
                 output = root / "results" / f"discovered_subdomains_{index:02d}.txt"
                 self.assertCountEqual(output.read_text().splitlines(), expected)
+
+    def test_global_mixer_keeps_wildcard_apex_out_of_current_history_and_host_lists(self):
+        # Execute only the offline mixer. No collector or HTTP client is invoked.
+        for mode in ("collect", "full"):
+            for include_apex in (False, True):
+                with self.subTest(mode=mode, include_apex=include_apex), TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    results = root / "results"
+                    results.mkdir()
+                    targets = ["*.example.test"] + (["example.test"] if include_apex else [])
+                    (root / "targets.txt").write_text("\n".join(targets) + "\n", encoding="utf-8")
+                    (results / "wild_example.test_gau_00.txt").write_text(
+                        "https://api.example.test/current\nhttps://example.test/current\n"
+                        "https://notexample.test/current\nhttps://example.test.other/current\n",
+                        encoding="utf-8")
+                    (results / "wild_example.test_all_targets.txt").write_text(
+                        "api.example.test\nexample.test\nnotexample.test\nexample.test.other\n",
+                        encoding="utf-8")
+                    if include_apex:
+                        (results / "example.test_gau_00.txt").write_text(
+                            "https://example.test/current\n", encoding="utf-8")
+                    history = root / "previous_report"
+                    history.mkdir()
+                    with sqlite3.connect(history / "recon_history.db") as conn:
+                        conn.execute("CREATE TABLE master_urls (url TEXT PRIMARY KEY)")
+                        conn.executemany("INSERT INTO master_urls VALUES (?)", [
+                            ("https://history.example.test/saved",), ("https://example.test/saved",),
+                            ("https://notexample.test/saved",), ("https://example.test.other/saved",)])
+                    subprocess.run([sys.executable, str(PROJECT / "global_mixer.py")], cwd=root,
+                                   env=dict(os.environ, SCAN_MODE=mode), check=True,
+                                   capture_output=True, timeout=15)
+                    actual = [line for path in (root / "chunks").glob("chunk_*.txt")
+                              for line in path.read_text(encoding="utf-8").splitlines()]
+                    if mode == "collect":
+                        expected = ["https://api.example.test/", "https://history.example.test/"]
+                        if include_apex:
+                            expected.append("https://example.test/")
+                    else:
+                        expected = ["https://api.example.test/current", "https://history.example.test/saved"]
+                        if include_apex:
+                            expected.extend(["https://example.test/current", "https://example.test/saved"])
+                    self.assertCountEqual(actual, expected)
 
     def test_subdomain_mixer_balances_unique_tagged_records_and_clears_old_chunks(self):
         with TemporaryDirectory() as tmp:
