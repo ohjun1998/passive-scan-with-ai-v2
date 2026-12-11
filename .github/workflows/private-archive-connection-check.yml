@@ -1,0 +1,49 @@
+name: Private HTML archive connection diagnostic
+
+on:
+  push:
+    branches: [archive-auth-diagnostic-1]
+
+permissions: {}
+jobs:
+  check:
+    if: github.repository == 'ohjun1998/passive-scan-with-ai-v2' && github.ref == 'refs/heads/archive-auth-diagnostic-1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Check private archive access
+        env:
+          REPORT_ARCHIVE_TOKEN: ${{ secrets.REPORT_ARCHIVE_TOKEN }}
+        run: |
+          python - <<'PYTHON'
+          import hmac
+          import os
+          import struct
+          from http.client import HTTPSConnection, HTTPException
+
+          token = os.environ.get("REPORT_ARCHIVE_TOKEN", "")
+          data = token.encode("utf-8")
+          checksum = 2166136261
+          for byte in data:
+              checksum = ((checksum ^ byte) * 16777619) & 4294967295
+          challenge = bytes.fromhex("235c89cf5ca7bd6710860cafada149e4d55f35ee3a2499ad4dbe9f63389b14d5")
+          expected = bytes.fromhex("531b2b52ec94acc01d24a261661534a02215ff663bed5bbceeb6475f8af72068")
+          actual = hmac.digest(data, challenge + struct.pack(">I", checksum), "sha256")
+          matches = len(data) == 43 and hmac.compare_digest(expected, actual)
+          print("ARCHIVE_CREDENTIAL_MATCH=" + str(matches).lower(), flush=True)
+
+          def status(method, path, body=None):
+              conn = HTTPSConnection("passive-scan-report-archive.dhwns5285.chatgpt.site", timeout=12)
+              try:
+                  conn.request(method, path, body=body, headers={
+                      "OAI-Sites-Authorization": "Bearer " + token, "Content-Type": "application/json"
+                  })
+                  return conn.getresponse().status
+              except (ValueError, UnicodeError, OSError, HTTPException):
+                  return 0
+              finally:
+                  conn.close()
+
+          print("ARCHIVE_ROOT_HTTP=" + str(status("HEAD", "/")))
+          print("ARCHIVE_INVALID_POST_HTTP=" + str(status("POST", "/api/reports/invalid/complete", b"{}")))
+          PYTHON
