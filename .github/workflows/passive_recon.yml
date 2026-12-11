@@ -588,8 +588,54 @@ jobs:
         path: encrypted_balanced/balanced_live_chunks.tar.gz.gpg
         retention-days: 1
 
+  basic-report:
+    name: URL·HTTP 기본 보고서 발행
+    needs: [global-mixer, httpx-live-probe]
+    if: inputs.mode == 'full' && inputs.screenshots
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: 보고서 라이브러리 설치
+        run: python -m pip install -r requirements-local.txt
+      - name: 현재 실행의 저장된 URL 기록 다운로드
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: node-results-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/basic-input
+      - name: 현재 실행의 저장된 HTTP 기록 다운로드
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: httpx-results-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/basic-input
+      - name: 기본 보고서 생성 및 암호화
+        env:
+          TARGET_DOMAINS: ${{ secrets.TARGET_DOMAINS }}
+          REPORT_SCREENSHOT_PHASE: collecting
+          REPORT_ASSIGNED_URLS: ${{ needs.global-mixer.outputs.assigned_urls }}
+        run: python early_report.py "$RUNNER_TEMP/basic-input" "$RUNNER_TEMP/basic-output/passive_recon_basic_secured.zip"
+      - name: 기본 보고서 업로드
+        id: basic
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: passive-recon-basic-report-secured-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/basic-output/passive_recon_basic_secured.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: 다운로드 링크 표시
+        env:
+          ARTIFACT_URL: ${{ steps.basic.outputs.artifact-url }}
+        run: printf '[기본 보고서 다운로드](%s) · 발행 시점에 스크린샷 집계 중. 내부 ZIP을 기존 보고서 암호로 여세요.\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
+
   # ==========================================
-  # [Job 7] 스크린샷 캡처 하이브리드 부대
+  # [Job 7] 스크린샷 일괄 촬영
   # ==========================================
   screenshot-strike:
     runs-on: ubuntu-latest
@@ -617,52 +663,70 @@ jobs:
         name: balanced-live-chunks
         path: temp_chunks
 
-    - name: 하이브리드 스크린샷 촬영
+    - name: 스크린샷 일괄 촬영 및 진행 집계
       env:
         LANG: ko_KR.UTF-8
         LANGUAGE: ko_KR:ko
         LC_ALL: ko_KR.UTF-8
+        GROUP: ${{ matrix.group }}
+      shell: bash
       run: |
         sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-        
-        mkdir -p balanced_chunks
+        mkdir -p balanced_chunks strike_out
         gpg --decrypt --batch --passphrase "$REPORT_PASSWORD" temp_chunks/balanced_live_chunks.tar.gz.gpg 2>/dev/null | tar -xzf - -C balanced_chunks/
-        
-        TARGET_FILE="balanced_chunks/live_chunk_${{ matrix.group }}"
-        mkdir -p strike_out
-        
-        if [ -s "$TARGET_FILE" ]; then
-          URL_COUNT=$(wc -l < "$TARGET_FILE")
-          echo "========================================================="
-          echo "🚀 [1단계] 고속 일괄 사격(Batch Mode) 개시..."
-          
-          timeout 10m gowitness scan file -f "$TARGET_FILE" --write-db --timeout 15 --delay 3 2>&1 | tee -a gowitness_console_${{ matrix.group }}.log | grep -viE "error|fail|timeout|canceled|deadline|refused|blocked|killed|panic|sigsegv|warn" || true
-          
-          sqlite3 gowitness.sqlite3 "SELECT url FROM results WHERE filename != '' AND failed = 0;" > success_urls.txt 2>/dev/null || touch success_urls.txt
-          
-          awk 'NR==FNR{a[$0];next} !($0 in a)' success_urls.txt "$TARGET_FILE" > missing_urls.txt
-          MISSING_COUNT=$(wc -l < missing_urls.txt)
-          
-          if [ "$MISSING_COUNT" -gt 0 ]; then
-            echo "⚠️ 누락된 $MISSING_COUNT 개 타겟에 대해 [2단계] 정밀 단발 사격 개시..."
-            while IFS= read -r url; do
-              timeout 25s gowitness scan single -u "$url" --write-db --timeout 15 --delay 3 >> gowitness_fallback_${{ matrix.group }}.log 2>&1 || true
-            done < missing_urls.txt
-            cat gowitness_fallback_${{ matrix.group }}.log >> gowitness_console_${{ matrix.group }}.log 2>/dev/null || true
-          fi
-          
-          grep -iE "error|failed|timeout|canceled|context deadline|refused|blocked|killed|panic|SIGSEGV" gowitness_console_${{ matrix.group }}.log > screenshot_errors_${{ matrix.group }}.txt || true
-          sqlite3 gowitness.sqlite3 -header -csv "SELECT url, response_code, failed_reason, title FROM results WHERE filename = '' OR failed = 1;" > gowitness_failures_${{ matrix.group }}.csv 2>/dev/null || true
-          
-          python3 report_screenshots.py export gowitness.sqlite3 "strike_out/screenshot_manifest_${{ matrix.group }}.json"
-          if [ -d "screenshots" ]; then
-            mv screenshots strike_out/
-          fi
-          
-          mv gowitness_console_${{ matrix.group }}.log strike_out/ 2>/dev/null || true
-          mv screenshot_errors_${{ matrix.group }}.txt strike_out/ 2>/dev/null || true
-          mv gowitness_failures_${{ matrix.group }}.csv strike_out/ 2>/dev/null || true
-          mv missing_urls.txt strike_out/missing_urls_${{ matrix.group }}.txt 2>/dev/null || true
+        target_file="balanced_chunks/live_chunk_${GROUP}"
+        test -f "$target_file"
+        exit_code=0
+        SECONDS=0
+        if [ -s "$target_file" ]; then
+          python3 screenshot_progress.py watch --group "$GROUP" --targets "$target_file" &
+          monitor_pid=$!
+          trap 'kill "$monitor_pid" 2>/dev/null || true; wait "$monitor_pid" 2>/dev/null || true' EXIT
+          timeout 10m gowitness scan file -f "$target_file" --write-db --timeout 15 --delay 3 > "gowitness_console_${GROUP}.log" 2>&1 || exit_code=$?
+          kill "$monitor_pid" 2>/dev/null || true
+          wait "$monitor_pid" 2>/dev/null || true
+          trap - EXIT
+        fi
+        python3 screenshot_progress.py finish --group "$GROUP" --targets "$target_file" --exit-code "$exit_code" --elapsed "$SECONDS"
+        if [ -d screenshots ]; then
+          mv screenshots strike_out/
+        else
+          mkdir -p strike_out/screenshots
+        fi
+
+    - name: 촬영 시점의 이미지와 집계 암호화
+      id: checkpoint
+      continue-on-error: true
+      shell: bash
+      env:
+        GROUP: ${{ matrix.group }}
+      run: |
+        mkdir -p checkpoint
+        tar -czf - -C strike_out "screenshot_manifest_${GROUP}.json" "screenshot_progress_${GROUP}.json" screenshots |
+          gpg --symmetric --batch --yes --passphrase "$REPORT_PASSWORD" --cipher-algo AES256 --output "checkpoint/screenshot_checkpoint_${GROUP}.tar.gz.gpg"
+
+    - name: 촬영 중간 결과 업로드
+      if: steps.checkpoint.outcome == 'success'
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: screenshot-checkpoint-${{ matrix.group }}
+        path: checkpoint/screenshot_checkpoint_${{ matrix.group }}.tar.gz.gpg
+        retention-days: 1
+        if-no-files-found: error
+        overwrite: true
+
+    - name: 촬영 진단 로그 보관
+      env:
+        GROUP: ${{ matrix.group }}
+      run: |
+        console_log="gowitness_console_${GROUP}.log"
+        if [ -f "$console_log" ]; then
+          grep -iE "error|failed|timeout|canceled|context deadline|refused|blocked|killed|panic|SIGSEGV" "$console_log" > "strike_out/screenshot_errors_${GROUP}.txt" || true
+          mv "$console_log" strike_out/
+        fi
+        if [ -f gowitness.sqlite3 ]; then
+          sqlite3 -readonly gowitness.sqlite3 -header -csv "SELECT url, response_code, failed_reason, title FROM results WHERE filename = '' OR failed = 1;" > "strike_out/gowitness_failures_${GROUP}.csv" 2>/dev/null || true
         fi
 
     - name: 캡처 결과 암호화 및 업로드
@@ -709,8 +773,9 @@ jobs:
 
     - name: 3. 스크린샷 데이터(Job 7) 다운로드
       if: inputs.mode == 'full' && inputs.screenshots
+      continue-on-error: true
       uses: actions/download-artifact@v4
-      with: { pattern: strike-results-*, path: encrypted_storage, merge-multiple: true }
+      with: { pattern: strike-results-*, path: encrypted_screenshots, merge-multiple: true }
 
     - name: 취합 데이터 일괄 복호화
       run: |
@@ -718,6 +783,12 @@ jobs:
         for f in encrypted_storage/*.gpg; do
           gpg --decrypt --batch --passphrase "$REPORT_PASSWORD" "$f" 2>/dev/null | tar -xzf - -C results/
         done
+
+    - name: 완료된 촬영 결과 및 중간 저장본 복구
+      if: inputs.mode == 'full' && inputs.screenshots
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: bash restore_capture_groups.sh encrypted_screenshots results
 
     - name: 📸 세로형 대시보드 및 모바일 Base64 내장형 갤러리 조립
       run: |
@@ -1011,6 +1082,7 @@ jobs:
 
     - name: HTML 통합 대시보드 생성
       env:
+        REPORT_SCREENSHOT_PROGRESS_DIR: results
         FEATURE_PACKET_CLASSIFICATION: ${{ inputs.mode == 'full' && inputs.feature_packet_classification }}
         LOAD_MODE: ${{ inputs.mode }}
         SCREENSHOTS: ${{ inputs.mode == 'full' && inputs.screenshots }}
