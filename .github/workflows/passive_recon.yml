@@ -790,276 +790,8 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       run: bash restore_capture_groups.sh encrypted_screenshots results
 
-    - name: 📸 세로형 대시보드 및 모바일 Base64 내장형 갤러리 조립
-      run: |
-        mkdir -p reports/screenshot_report/images
-        
-        if [ -d "results/screenshots" ]; then
-          cp results/screenshots/* reports/screenshot_report/images/ 2>/dev/null || true
-        fi
-        
-        python3 report_screenshots.py merge results reports/screenshot_report/manifest.json
-        cat << 'EOF' > generate_gallery.py
-        import os, urllib.parse, hashlib, json, glob, base64, mimetypes, re
-        from collections import defaultdict
-        
-        img_dir = 'reports/screenshot_report/images'
-        html_path = 'reports/screenshot_report/index.html'
-        
-        url_mapping = {}
-        
-        def add_to_mapping(url):
-            if not url: return
-            url_stripped = url.rstrip("/")
-            safe_name = url_stripped.replace("://", "---").replace(":", "-").replace("/", "-").replace("?", "-").replace("=", "-").replace("&", "-")
-            url_mapping[safe_name] = url
-
-        # 1. Httpx 결과에서 URL 추출
-        for json_file in glob.glob('results/httpx_results_*.json'):
-            try:
-                with open(json_file, 'r', encoding='utf-8') as f:
-                    for line in f:
-                        if not line.strip(): continue
-                        try:
-                            data = json.loads(line)
-                            if data.get('status_code') == 200:
-                                add_to_mapping(data.get('url', ''))
-                        except Exception: pass
-            except Exception: pass
-
-        # 2. 리다이렉트된 최종 URL을 Gowitness 로그에서 직접 긁어와서 사전(mapping) 보강
-        for log_file in glob.glob('results/gowitness_console_*.log'):
-            try:
-                with open(log_file, 'r', encoding='utf-8') as f:
-                    content = f.read()
-                    urls = re.findall(r'url="?(https?://[^"\s]+)"?', content)
-                    for u in urls:
-                        add_to_mapping(u)
-            except Exception: pass
-                
-        domain_groups = defaultdict(list)
-        seen_hashes = set()
-        removed_count = 0
-        
-        if os.path.exists(img_dir):
-            valid_exts = ('.png', '.jpeg', '.jpg')
-            for img in sorted(os.listdir(img_dir)):
-                if img.lower().endswith(valid_exts):
-                    filepath = os.path.join(img_dir, img)
-                    try:
-                        with open(filepath, 'rb') as f:
-                            file_hash = hashlib.md5(f.read()).hexdigest()
-                    except Exception: continue
-                        
-                    if file_hash in seen_hashes:
-                        try:
-                            os.remove(filepath)
-                            removed_count += 1
-                        except OSError: pass
-                        continue
-                        
-                    seen_hashes.add(file_hash)
-                    
-                    display_name = img.rsplit('.', 1)[0]
-                    img_url = urllib.parse.quote(img)
-                    
-                    target_url = url_mapping.get(display_name)
-                    
-                    # 3. 매핑 실패 시 스마트 복원
-                    if not target_url:
-                        if "---" in display_name:
-                            scheme_rest = display_name.split("---", 1)
-                            if len(scheme_rest) == 2:
-                                rest = scheme_rest[1]
-                                match = re.match(r'^([a-zA-Z0-9.-]+?)(?:-(\d{2,5}))?-(.*)$', rest)
-                                if match and ('.' in match.group(1)):
-                                    domain = match.group(1)
-                                    port = match.group(2)
-                                    path = match.group(3).replace("-", "/")
-                                    if port:
-                                        target_url = f"{scheme_rest[0]}://{domain}:{port}/{path}"
-                                    else:
-                                        target_url = f"{scheme_rest[0]}://{domain}/{path}"
-                                else:
-                                    target_url = f"{scheme_rest[0]}://" + rest.replace("-", "/")
-                        if not target_url:
-                            target_url = f"images/{img_url}"
-                            
-                    mime_type, _ = mimetypes.guess_type(filepath)
-                    if not mime_type: mime_type = "image/png"
-                    
-                    try:
-                        with open(filepath, 'rb') as img_f:
-                            b64_data = base64.b64encode(img_f.read()).decode('utf-8')
-                        base64_src = f"data:{mime_type};base64,{b64_data}"
-                    except Exception:
-                        base64_src = f"images/{img_url}"
-                    
-                    try:
-                        if '---' in display_name: domain = display_name.split('---')[1].split('-')[0]
-                        else: domain = "기타 (Unknown)"
-                    except Exception: domain = "기타 (Unknown)"
-                        
-                    domain_groups[domain].append((img, display_name, base64_src, target_url))
-        
-        # HTML 뼈대 구성
-        html_content = f"""<!DOCTYPE html>
-        <html lang="ko">
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>📸 Passive Recon - Screenshot Gallery</title>
-            <style>
-                body {{ font-family: 'Segoe UI', sans-serif; background-color: #f3f4f6; padding: 20px; margin: 0; scroll-behavior: smooth; }}
-                .header {{ text-align: center; margin-bottom: 40px; background: #2F3542; color: white; padding: 25px; border-radius: 12px; }}
-                
-                .dashboard {{ display: flex; flex-direction: column; gap: 12px; margin-bottom: 50px; max-width: 800px; margin-left: auto; margin-right: auto; }}
-                .dash-card {{ display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #3742fa 0%, #5352ed 100%); color: white; padding: 15px 25px; border-radius: 10px; text-decoration: none; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: 0.3s; }}
-                .dash-card:hover {{ transform: translateY(-3px); box-shadow: 0 8px 15px rgba(0,0,0,0.2); filter: brightness(1.1); }}
-                .dash-card h3 {{ margin: 0; font-size: 18px; word-break: break-all; text-align: left; flex: 1; }}
-                .dash-card span {{ font-size: 18px; font-weight: bold; background: rgba(255,255,255,0.2); padding: 5px 15px; border-radius: 20px; white-space: nowrap; margin-left: 15px; }}
-                
-                .domain-section {{ margin-bottom: 50px; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }}
-                .domain-title {{ border-bottom: 3px solid #3742fa; padding-bottom: 12px; margin-top: 0; margin-bottom: 25px; color: #2f3542; font-size: 24px; display: flex; justify-content: space-between; flex-wrap: wrap; }}
-                .domain-count {{ font-size: 16px; color: #747d8c; background: #f1f2f6; padding: 5px 12px; border-radius: 20px; margin-top: 5px; }}
-                .gallery {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }}
-                .card {{ background: #ffffff; border: 1px solid #dfe4ea; border-radius: 8px; overflow: hidden; }}
-                .card:hover {{ transform: translateY(-5px); box-shadow: 0 8px 15px rgba(0,0,0,0.1); border-color: #3742fa; }}
-                
-                .card img {{ width: 100%; height: 200px; object-fit: contain; background-color: #f8f9fa; border-bottom: 1px solid #f1f2f6; cursor: zoom-in; transition: 0.3s; }}
-                .card img:hover {{ opacity: 0.8; }}
-                
-                .card .info {{ padding: 15px; font-size: 13px; word-break: break-all; text-align: center; }}
-                .card .info .main-link {{ color: #1e90ff; text-decoration: none; font-weight: 600; display: block; margin-bottom: 8px; }}
-                
-                .modal {{ display: none; position: fixed; z-index: 9999; padding-top: 50px; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.95); }}
-                .modal-content {{ margin: auto; display: block; max-width: 90%; max-height: 80vh; object-fit: contain; border-radius: 5px; }}
-                #caption {{ margin: auto; display: block; width: 80%; max-width: 700px; text-align: center; color: #fff; padding: 15px 0; font-size: 16px; word-break: break-all; }}
-                
-                .close-btn {{ position: absolute; top: 15px; right: 25px; color: #f1f1f1; font-size: 40px; font-weight: bold; transition: 0.3s; cursor: pointer; }}
-                .close-btn:hover, .close-btn:focus {{ color: #bbb; text-decoration: none; cursor: pointer; }}
-                
-                .modal-nav {{ cursor: pointer; position: absolute; top: 50%; width: auto; padding: 16px; margin-top: -50px; color: white; font-weight: bold; font-size: 30px; transition: 0.3s; user-select: none; border-radius: 5px; text-decoration: none; background-color: rgba(0,0,0,0.5); }}
-                .modal-nav.prev {{ left: 10px; }}
-                .modal-nav.next {{ right: 10px; }}
-                .modal-nav:hover {{ background-color: rgba(255, 255, 255, 0.3); color: #fff; }}
-                
-                @media (max-width: 600px) {{
-                    .gallery {{ grid-template-columns: 1fr; }}
-                    .modal-nav {{ font-size: 20px; padding: 10px; }}
-                    .dash-card {{ padding: 15px; }}
-                    .dash-card h3, .dash-card span {{ font-size: 15px; }}
-                }}
-            </style>
-        </head>
-        <body>
-            <div class="header">
-                <h1 style="margin:0 0 10px 0;">📸 도메인별 통합 스크린샷 갤러리</h1>
-                {f'<p style="color:#ffdd59; font-weight:bold;">🧹 중복 이미지 {removed_count}장 제거됨</p>' if removed_count > 0 else ''}
-            </div>"""
-
-        # 상단 세로형 요약 대시보드 조립
-        html_content += '<div class="dashboard">'
-        for domain in sorted(domain_groups.keys()):
-            domain_id = domain.replace(".", "-")
-            count = len(domain_groups[domain])
-            html_content += f'<a href="#{domain_id}" class="dash-card" title="{domain} 섹션으로 이동"><h3>🌐 {domain}</h3><span>{count}장</span></a>'
-        html_content += '</div>'
-        
-        js_image_data = []
-        js_caption_data = []
-        global_img_idx = 0
-        
-        for domain in sorted(domain_groups.keys()):
-            domain_id = domain.replace(".", "-")
-            html_content += f'<div id="{domain_id}" class="domain-section"><h2 class="domain-title"><span>🌐 {domain}</span><span class="domain-count">총 {len(domain_groups[domain])}개</span></h2><div class="gallery">'
-            for img, display_name, base64_src, target_url in domain_groups[domain]:
-                
-                js_image_data.append(base64_src)
-                js_caption_data.append(display_name)
-                
-                html_content += f'''
-                <div class="card">
-                    <img src="{base64_src}" loading="lazy" onclick="openModal({global_img_idx})" title="클릭하여 확대보기">
-                    <div class="info">
-                        <a href="{target_url}" class="main-link" target="_blank" title="실제 웹사이트 열기">{display_name}</a>
-                    </div>
-                </div>'''
-                global_img_idx += 1
-            html_content += "</div></div>"
-            
-        html_content += '''
-            <!-- 전체 화면 모달(팝업) 영역 -->
-            <div id="imageModal" class="modal">
-                <span class="close-btn" onclick="closeModal()">&times;</span>
-                <a class="modal-nav prev" onclick="changeImage(-1)">&#10094;</a>
-                <a class="modal-nav next" onclick="changeImage(1)">&#10095;</a>
-                <img class="modal-content" id="fullImage">
-                <div id="caption"></div>
-            </div>
-
-            <script>
-                const imageData = ''' + json.dumps(js_image_data) + ''';
-                const captionData = ''' + json.dumps(js_caption_data) + ''';
-                
-                let currentIndex = 0;
-                const totalImages = imageData.length;
-
-                function openModal(index) {
-                    if (totalImages === 0) return;
-                    currentIndex = index;
-                    updateModal();
-                    document.getElementById('imageModal').style.display = 'block';
-                }
-
-                function closeModal() {
-                    document.getElementById('imageModal').style.display = 'none';
-                    document.getElementById('fullImage').src = ""; 
-                }
-                
-                function changeImage(step) {
-                    if (totalImages === 0) return;
-                    currentIndex += step;
-                    
-                    if (currentIndex >= totalImages) {
-                        currentIndex = 0;
-                    } else if (currentIndex < 0) {
-                        currentIndex = totalImages - 1;
-                    }
-                    updateModal();
-                }
-
-                function updateModal() {
-                    document.getElementById('fullImage').src = imageData[currentIndex];
-                    document.getElementById('caption').innerText = captionData[currentIndex];
-                }
-                
-                document.getElementById('imageModal').addEventListener('click', function(e) {
-                    if (e.target === this) {
-                        closeModal();
-                    }
-                });
-
-                document.addEventListener('keydown', function(event) {
-                    if (document.getElementById('imageModal').style.display === 'block') {
-                        if (event.key === "Escape") {
-                            closeModal();
-                        } else if (event.key === "ArrowLeft") {
-                            changeImage(-1);
-                        } else if (event.key === "ArrowRight") {
-                            changeImage(1);
-                        }
-                    }
-                });
-            </script>
-        </body>
-        </html>
-        '''
-        
-        with open(html_path, 'w', encoding='utf-8') as f: f.write(html_content)
-        EOF
-        
-        python3 generate_gallery.py
+    - name: 스크린샷 갤러리 생성
+      run: python3 report_gallery.py results reports/screenshot_report
 
     - name: 이전 리포트 다운로드 및 해제
       id: previous_report_restore
@@ -1123,6 +855,29 @@ jobs:
         PASSIVE_REPORT_REVIEW_TOKEN: ${{ secrets.PASSIVE_REPORT_REVIEW_TOKEN }}
       run: python report_quality_review.py reports/passive_recon_report_*.html
 
+    - name: 최종 HTML만 암호화
+      id: compact_package
+      if: inputs.mode == 'full' && inputs.screenshots
+      continue-on-error: true
+      shell: bash
+      run: |
+        shopt -s nullglob
+        reports=(reports/passive_recon_report_*.html)
+        [[ ${#reports[@]} == 1 && -s "${reports[0]}" && -n "$REPORT_PASSWORD" ]]
+        zip -qj -P "$REPORT_PASSWORD" "$RUNNER_TEMP/final_dashboard_secured.zip" "${reports[0]}"
+
+    - name: 경량 최종 HTML 업로드
+      id: compact_report
+      if: steps.compact_package.outcome == 'success'
+      continue-on-error: true
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: passive-recon-final-html-secured-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/final_dashboard_secured.zip
+        compression-level: 0
+        if-no-files-found: error
+        retention-days: 14
+
     - name: 🗂️ 에러 로그 취합 및 최종 리포트 금고 봉인
       run: |
         mkdir -p reports/logs
@@ -1132,18 +887,27 @@ jobs:
         cp results/missing_urls_*.txt reports/logs/ 2>/dev/null || true
         
         cd reports
-        zip -r -P "$REPORT_PASSWORD" passive_recon_report_secured.zip passive_recon_report_*.html recon_history.db new_subdomains.txt screenshot_report/ logs/
+        zip -qr -P "$REPORT_PASSWORD" passive_recon_report_secured.zip passive_recon_report_*.html recon_history.db new_subdomains.txt screenshot_report/ logs/
 
     - name: 깃허브 아티팩트에 저장
+      id: full_report
       uses: actions/upload-artifact@v4
       with:
         name: passive-recon-master-report-secured
         path: reports/passive_recon_report_secured.zip
+        compression-level: 0
         retention-days: 14
 
     - name: 생성된 HTML의 HTTP 결과 확인
       shell: bash
+      env:
+        COMPACT_URL: ${{ steps.compact_report.outputs.artifact-url }}
+        FULL_REPORT_URL: ${{ steps.full_report.outputs.artifact-url }}
       run: |
+        if [[ -n "$COMPACT_URL" ]]; then
+          printf '[경량 최종 HTML](%s) · URL, HTTP 상태, 촬영 집계\n\n' "$COMPACT_URL" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        printf '[전체 보고서 ZIP](%s) · 갤러리와 원본 이미지, 진단 로그\n\n' "$FULL_REPORT_URL" >> "$GITHUB_STEP_SUMMARY"
         python - <<'PYREPORT' | tee -a "$GITHUB_STEP_SUMMARY"
         from collections import Counter
         from pathlib import Path

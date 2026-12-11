@@ -7,6 +7,10 @@ on:
         description: '기존 Passive Scan 실행의 숫자 run ID · 저장된 HTML만 갱신'
         required: true
         type: string
+      verify_checkpoints:
+        description: '같은 실행의 촬영 중간 저장본을 원본 HTML 집계와 비교'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -78,6 +82,27 @@ jobs:
           printf '[원본 실행](%s/%s/actions/runs/%s)\n\n[갱신 보고서 다운로드](%s)\n\n다운로드 후 기존 암호로 내부 ZIP을 여세요.\n' \
             "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$SOURCE_RUN_ID" "$REFRESHED_ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Download saved screenshot checkpoints for comparison
+        if: inputs.verify_checkpoints
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: screenshot-checkpoint-*
+          run-id: ${{ steps.source.outputs.run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          merge-multiple: false
+          path: ${{ runner.temp }}/passive-report-checkpoints
+
+      - name: Compare saved checkpoint counters with the original HTML
+        if: inputs.verify_checkpoints
+        env:
+          REPORT_PASSWORD: ${{ secrets.ACTIONS_CRYPTO_PASSWORD }}
+        run: >-
+          python verify_capture_checkpoints.py
+          "$RUNNER_TEMP/passive-report-refresh-input/passive_recon_report_secured.zip"
+          "$RUNNER_TEMP/passive-report-checkpoints"
+
       - name: Remove temporary report files
         if: always()
-        run: rm -rf -- "$RUNNER_TEMP/passive-report-refresh-input" "$RUNNER_TEMP/passive-report-refresh-output"
+        run: rm -rf -- "$RUNNER_TEMP/passive-report-refresh-input" "$RUNNER_TEMP/passive-report-refresh-output" "$RUNNER_TEMP/passive-report-checkpoints"
