@@ -1819,7 +1819,8 @@ function overview() {
     metric('수집 URL',run.overviewStats?.urlCount ?? run.urls.length,'건',compared?'신규 관측 '+history.added.toLocaleString()+'건':'이번 실행의 기준선','urls','url','green')+
     metric('HTTP 상태 변경',compared?history.changed:'—',compared?'건':'',compared?'같은 범위의 이전 보고서와 비교':'비교 기준 없음','changes','change','amber')+
     metric('담당자 검토 묶음',run.overviewStats?.reviewGroupCount ?? run.reviewGroups?.length ?? 0,'개','호스트 · 근거 · 응답 상태','ai','ai','red')+'</div>';
-  return intro('수집 결과 요약',run.scope.join(' · '))+coverageMetrics+
+  const preliminary=run.reportStage==='preliminary'?'<p class="panel panel-pad" role="status"><strong>기본 보고서 · 스크린샷 집계 중</strong><br>저장된 URL과 HTTP 결과를 먼저 확인할 수 있습니다. 촬영 결과는 최종 보고서에 포함됩니다.</p>':'';
+  return intro('수집 결과 요약',run.scope.join(' · '))+preliminary+coverageMetrics+
     '<p class="recon-note">'+escape(historyDescription(history))+' · '+escape(reviewOrigin())+'</p>'+
     '<div class="dashboard-grid"><article class="panel panel-pad">'+hostChart()+'</article>'+
     '<article class="panel panel-pad"><div class="panel-head"><h3>HTTP 응답 분포</h3><button class="link-btn" data-view="urls">URL 목록 ›</button></div>'+
@@ -2103,6 +2104,91 @@ function galleryAttachMarkup(state) {
     '<p role="status">'+state.files.size.toLocaleString()+' / '+state.names.length.toLocaleString()+'개 연결'+(state.links.size?' · URL '+state.links.size.toLocaleString()+'개 연결':'')+
     (state.message?' · '+escape(state.message):'')+'</p><p>주소는 저장된 기록 또는 <code>manifest.json</code>에서 확인된 경우에만 표시합니다.</p></details>';
 }
+function captureNumber(n) {
+  return Number.isSafeInteger(n)&&n>=0?n.toLocaleString('ko-KR'):'미기록';
+}
+function captureDuration(n) {
+  if(!Number.isSafeInteger(n)||n<0) return '미기록';
+  const minutes=Math.floor(n/60);
+  return minutes?minutes.toLocaleString('ko-KR')+'분 '+n%60+'초':n+'초';
+}
+function captureRate(captured,assigned) {
+  if(!Number.isSafeInteger(captured)||!Number.isSafeInteger(assigned)) return '미기록';
+  if(!assigned) return '해당 없음';
+  return (100*captured/assigned).toLocaleString('ko-KR',{maximumFractionDigits:1})+'%';
+}
+function captureComparisonReason(snapshot,prior) {
+  if(!prior) return '비교할 이전 보고서가 없습니다.';
+  if(prior.reportStage==='preliminary') return '이전 자료는 기본 보고서로 촬영 집계가 끝나지 않았습니다.';
+  if(!snapshot.scope?.length||JSON.stringify([...new Set(snapshot.scope)].sort())!==
+      JSON.stringify([...new Set(prior.scope||[])].sort())) return '이전 실행의 대상 범위가 다릅니다.';
+  const a=snapshot.executionOptions,b=prior.executionOptions;
+  if(!a?.mode||!b?.mode||['screenshots','featurePacketClassification','externalVerification']
+    .some(k=>typeof a[k]!=='boolean'||typeof b[k]!=='boolean')) return '이전 실행과 비교할 옵션 기록이 부족합니다.';
+  if(Object.keys(a).length!==Object.keys(b).length||Object.keys(a).some(k=>a[k]!==b[k]))
+    return '이전 실행의 실행 옵션이 다릅니다.';
+  const latest=Date.parse(snapshot.generated), older=Date.parse(prior.generated);
+  if(!Number.isFinite(latest)||!Number.isFinite(older)||older>=latest||
+    (Number.isSafeInteger(snapshot.runId)&&Number.isSafeInteger(prior.runId)&&prior.runId>=snapshot.runId))
+    return '두 실행의 시간 순서를 확인할 수 없습니다.';
+  return '';
+}
+function captureGroupMetrics(group) {
+  if(!group) return Array(8).fill('미기록');
+  const known=group.database_status==='available'||group.assigned===0;
+  return [captureNumber(group.assigned),captureNumber(known?group.captured:null),
+    captureNumber(known?group.failed:null),captureNumber(known?group.unconfirmed:null),
+    captureNumber(group.unrecorded),captureNumber(group.retried),captureDuration(group.elapsed_seconds),
+    captureRate(known?group.captured:null,group.assigned)];
+}
+function captureSummary(progress) {
+  const groups=progress?.groups||[];
+  if(!groups.length) return Array(8).fill('미기록');
+  const totals={assigned:0,captured:0,failed:0,unconfirmed:0,unrecorded:0,retried:0,
+    elapsed_seconds:0,database_status:'available'};
+  for(const group of groups) {
+    for(const key of ['assigned','captured','failed','unconfirmed','unrecorded','retried']) totals[key]+=group[key];
+    totals.elapsed_seconds=Math.max(totals.elapsed_seconds,group.elapsed_seconds);
+    if(group.assigned&&group.database_status!=='available') totals.database_status='unavailable';
+  }
+  return captureGroupMetrics(totals);
+}
+function captureStatusPanel(snapshot,prior) {
+  const head='<article class="panel panel-pad capture-status"><div class="panel-head"><h3>스크린샷 촬영 결과</h3></div>';
+  if(snapshot.reportStage==='preliminary') return head+'<p>기본 보고서 발행 시점에는 스크린샷 집계 중이었습니다. 촬영 결과는 최종 보고서에서 확인할 수 있습니다.</p></article>';
+  const options=snapshot.executionOptions||{};
+  if(options.mode&&options.mode!=='full') return head+'<p>이 모드는 스크린샷을 촬영하지 않습니다.</p></article>';
+  if(options.screenshots===false) return head+'<p>이번 실행의 스크린샷 옵션이 꺼져 있었습니다.</p></article>';
+  const progress=snapshot.screenshotProgress;
+  if(progress?.schema!==1||!progress.groups?.length) return head+'<p>작업별 촬영 집계 미기록 · 촬영률과 이미지 누락 사유를 확인할 수 없습니다.</p></article>';
+  const reason=captureComparisonReason(snapshot,prior);
+  const baseline=reason||prior.screenshotProgress?.schema!==1?undefined:prior.screenshotProgress;
+  const headers=['배정 URL','첫 촬영 성공','실패 기록','결과 미확정','결과 기록 없음','재촬영','소요시간','촬영률'];
+  const summaryRow=(label,record)=>[label,record?record.groups.length+' / '+record.expectedGroups:'미기록',...captureSummary(record)];
+  const totals=[summaryRow('이번 실행',progress)];
+  if(!reason) totals.push(summaryRow('이전 실행',baseline));
+  const statuses={completed:'종료',timed_out:'시간 제한 도달',error:'명령 오류',empty:'배정 없음'};
+  function groupRow(tag,group) {
+    let status=group?statuses[group.batch_status]||'미기록':'집계 미기록';
+    if(group?.assigned&&group.database_status!=='available') status+=' · DB 기록 미확인';
+    return [tag,status,...captureGroupMetrics(group)];
+  }
+  const currentGroups=new Map(progress.groups.map(row=>[row.group,row]));
+  const previousGroups=new Map((baseline?.groups||[]).map(row=>[row.group,row]));
+  const detail=[];
+  for(let i=0;i<progress.expectedGroups;i++) {
+    const id=String(i).padStart(2,'0');
+    detail.push(groupRow(id+' · 이번',currentGroups.get(id)));
+    if(previousGroups.size) detail.push(groupRow(id+' · 이전',previousGroups.get(id)));
+  }
+  let notice=reason||'비교한 이전 실행 '+dateLabel(prior);
+  if(!reason&&!previousGroups.size) notice+=' · 작업별 촬영 집계 미기록';
+  return head+reconTable(['실행','기록된 작업',...headers],totals)+
+    '<p>저장된 작업만 합산합니다. 소요시간은 가장 오래 걸린 작업의 촬영 시간이며 촬영률은 배정 URL 대비 첫 촬영 성공 비율입니다.</p>'+
+    '<p>'+escape(notice)+'</p><details><summary>작업별 촬영 기록</summary>'+
+    reconTable(['작업','종료 상태',...headers],detail)+
+    '<p>결과 미확정은 DB 행에 성공 이미지나 실패 판정이 없는 경우입니다. 결과 기록 없음은 배정된 URL의 행을 확인할 수 없는 경우이며, 시간 제한에 도달한 작업에서도 개별 URL의 시도 여부는 알 수 없습니다.</p></details></article>';
+}
 function gallery() {
   const state=galleryView(run), total=state.names.length;
   if(!total) return '<article class="panel panel-pad"><p class="empty">'+(run.executionOptions?.mode==='full'&&run.executionOptions.screenshots===false?
@@ -2170,12 +2256,15 @@ function render() {
   else if (view==='aiReview') body=reportQualityMarkup(run.reportQualityReview);
   else if (view==='featureDiscovery') body=featureDiscoveryOverview();
   else if (view==='features') body=featureOverview();
-  else if (view==='gallery') body=intro(title)+gallery();
+  else if (view==='gallery') body=intro(title)+captureStatusPanel(run,reports[current+1])+gallery();
   else if (view==='settings') body=intro(title)+'<div class="panel settings-panel"><div class="settings-row"><b>화면 테마</b><div class="segmented"><button data-theme="light">라이트</button><button data-theme="dark">다크</button></div></div></div>';
   else {
     body=intro(title,view==='ai'?reviewOrigin():view==='risk'?'수집된 기록에서 일치한 규칙입니다. 묶음을 열어 근거를 확인하세요.':
       view==='exclusions'?'검사 제외 규칙과 일치한 기록입니다.':view==='secrets'?'저장된 탐지기 결과와 검증 상태를 확인합니다.':'');
-    if(view==='changes') body+='<p class="recon-note">'+escape(historyDescription(run.historyComparison))+'</p>';
+    if(view==='changes') {
+      body+='<p class="recon-note">'+escape(historyDescription(run.historyComparison))+'</p>';
+      if(run.screenshotProgress) body+=captureStatusPanel(run,reports[current+1]);
+    }
     if(view==='runs') body+='<div class="report-actions">'+(reports.length>1?runPicker():'<span>보고서 1개 · '+escape(dateLabel(run))+'</span>')+'</div>'+
       (!run.archiveRecon?executionSummaryCard(run)+requestLoadPanel(run.requestLoad):'');
     if(view==='scope') body+='<p class="recon-note">등록 범위 '+run.scope.length.toLocaleString('ko-KR')+'개 · 발견된 호스트 수와 구분합니다.</p>'+
