@@ -15,6 +15,65 @@ MAX_EMBEDDED_BYTES = 8 * 1024 * 1024
 MAX_MANIFEST_BYTES = 5 * 1024 * 1024
 
 
+CAPTURE_GROUPS = tuple(f"{i:02d}" for i in range(20))
+CAPTURE_COUNTS = ("assigned", "captured", "failed", "unconfirmed", "unrecorded", "retried", "elapsed_seconds")
+BATCH_STATES = ("completed", "timed_out", "error", "empty")
+DATABASE_STATES = ("available", "missing", "unavailable")
+
+
+def capture_group(record, group):
+    if not isinstance(record, dict) or record.get("group") != group or group not in CAPTURE_GROUPS:
+        return None
+    if record.get("batch_status") not in BATCH_STATES or record.get("database_status") not in DATABASE_STATES:
+        return None
+    if not all(type(record.get(k)) is int and 0 <= record[k] <= 2 ** 53 - 1 for k in CAPTURE_COUNTS):
+        return None
+    observed = sum(record[k] for k in ("captured", "failed", "unconfirmed", "unrecorded"))
+    if (observed != record["assigned"]
+            or record["batch_status"] == "empty" and record["assigned"] != 0
+            or record["database_status"] != "available" and record["unrecorded"] != record["assigned"]):
+        return None
+    return {key: record[key] for key in ("group", *CAPTURE_COUNTS, "batch_status", "database_status")}
+
+
+def recorded_capture_progress(progress):
+    """Retain only validated, unambiguous aggregates when reopening a saved HTML."""
+    if not isinstance(progress, dict) or type(progress.get("schema")) is not int or progress["schema"] != 1:
+        return None
+    records = progress.get("groups")
+    if progress.get("expectedGroups") != len(CAPTURE_GROUPS) or not isinstance(records, list) or len(records) > len(CAPTURE_GROUPS):
+        return None
+    indexed = {}
+    for record in records:
+        group = record.get("group") if isinstance(record, dict) else None
+        if group in CAPTURE_GROUPS:
+            indexed[group] = None if group in indexed else capture_group(record, group)
+    return {"schema": 1, "expectedGroups": len(CAPTURE_GROUPS),
+            "groups": [indexed[group] for group in CAPTURE_GROUPS if indexed.get(group)]}
+
+
+def read_capture_progress(directory):
+    """Load only the expected counters from local, fixed-name capture artifacts."""
+    groups = []
+    for group in CAPTURE_GROUPS:
+        path = directory / f"screenshot_progress_{group}.json"
+        try:
+            if path.is_symlink() or not path.is_file():
+                continue
+            with path.open("rb") as stream:
+                raw = stream.read(4097)
+            if len(raw) > 4096:
+                continue
+            record = json.loads(raw)
+        except (OSError, ValueError, RecursionError):
+            continue
+        if isinstance(record, dict) and type(record.get("schema")) is int and record["schema"] == 1:
+            valid = capture_group(record, group)
+            if valid:
+                groups.append(valid)
+    return {"schema": 1, "expectedGroups": len(CAPTURE_GROUPS), "groups": groups}
+
+
 def image_name(name):
     if not isinstance(name, str):
         return False

@@ -872,7 +872,8 @@ def build_advanced_excel_report(*, include_excel=True, offline=True, workspace=P
     }
     generate_dashboard(wb, output, targets, js_url_converter.values(), previous_dir, baseline=baseline,
                        response_counts=response_counts, feature_walk=feature_walk, feature_discovery=discovery,
-                       request_load=request_load, execution_options=execution_options)
+                       request_load=request_load, execution_options=execution_options,
+                       screenshot_progress_dir=workspace / "results")
     if include_excel:
         wb.save(output.with_suffix(".xlsx"))
     wb.close()

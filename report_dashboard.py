@@ -19,7 +19,7 @@ from report_codec import dashboard_blocks, unpack_document
 from report_observations import apply_observations, load_baseline, snapshot_mode
 from report_privacy import ShareRedactor
 from review_evidence import prepare_evidence
-from report_screenshots import screenshot_assets
+from report_screenshots import read_capture_progress, recorded_capture_progress, screenshot_assets
 TEMPLATE = Path(__file__).with_name("dashboard.html")
 SUBDOMAINS = "🌐 서브도메인 연혁(Wayback)"
 
@@ -149,6 +149,10 @@ def write_dashboard(path, runs):
     prepared = []
     for index, run in enumerate(runs):
         item = run.copy()
+        if "screenshotProgress" in item:
+            progress = recorded_capture_progress(item.pop("screenshotProgress"))
+            if progress is not None:
+                item["screenshotProgress"] = progress
         assets = screenshot_assets(run, path.parent if index == 0 else None)
         if assets:
             item["imageAssets"] = assets
@@ -204,7 +208,8 @@ def read_feature_walk(path, scope):
 
 
 def generate_dashboard(wb, output, scope, scripts, previous_dir, *, response_counts=None, feature_walk=None,
-                       feature_discovery=None, request_load=None, execution_options=None, baseline=None):
+                       feature_discovery=None, request_load=None, execution_options=None, baseline=None,
+                       screenshot_progress_dir=None):
     images = output.parent / "screenshot_report" / "images"
     formats = {".png", ".jpg", ".jpeg", ".webp"}
     names = [p.name for p in images.iterdir() if p.is_file() and p.suffix.lower() in formats] if images.is_dir() else []
@@ -218,6 +223,14 @@ def generate_dashboard(wb, output, scope, scripts, previous_dir, *, response_cou
         current["requestLoad"] = request_load
     if execution_options is not None:
         current["executionOptions"] = execution_options
+    if os.environ.get("REPORT_SCREENSHOT_PHASE") == "collecting":
+        current["reportStage"] = "preliminary"
+    else:
+        progress_dir = os.environ.get("REPORT_SCREENSHOT_PROGRESS_DIR") or screenshot_progress_dir
+        if progress_dir and (execution_options or {}).get("screenshots") is not False:
+            progress = read_capture_progress(Path(progress_dir))
+            if progress["groups"] or (execution_options or {}).get("screenshots") is True:
+                current["screenshotProgress"] = progress
     if feature_walk is not None:
         current["featureWalk"] = feature_walk
         # The main dashboard counts URL probes; browser responses appear in the feature view.
