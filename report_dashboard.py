@@ -22,6 +22,8 @@ from review_evidence import prepare_evidence
 from report_screenshots import read_capture_progress, recorded_capture_progress, screenshot_assets
 TEMPLATE = Path(__file__).with_name("dashboard.html")
 SUBDOMAINS = "🌐 서브도메인 연혁(Wayback)"
+VERIFIED_FINDINGS_SHEET = "확정 취약점"
+VERIFIED_FINDING_COLUMNS = ("URL", "항목 ID", "취약점명", "판정", "CVSS 버전", "CVSS 점수", "판정 근거")
 
 
 def records(sheet, start=2, width=None):
@@ -45,6 +47,31 @@ def merge_evidence(previous, current):
     return ", ".join(dict.fromkeys(evidence_values(previous) + evidence_values(current))) or current
 
 
+def workbook_findings(sheet, observations):
+    rows = sheet.iter_rows(max_col=len(VERIFIED_FINDING_COLUMNS), values_only=True)
+    if next(rows, ()) != VERIFIED_FINDING_COLUMNS:
+        return []
+    findings = {}
+    for url, identifier, title, state, version, score, evidence in rows:
+        if url not in observations or identifier is None or not str(identifier).strip():
+            continue
+        identifier = str(identifier).strip()
+        version = {3: "3.0", 4: "4.0"}.get(version, str(version).strip())
+        points = str(score).strip()
+        finding = None
+        if (state in ("확정", "confirmed") and version in ("3.0", "3.1", "4.0")
+                and re.fullmatch(r"(?:[0-9](?:\.[0-9])?|10(?:\.0)?)", points)
+                and isinstance(title, str) and title.strip() and isinstance(evidence, str) and evidence.strip()):
+            finding = {"url": url, "id": identifier, "title": title.strip(), "status": "confirmed",
+                       "cvssVersion": version, "cvssScore": float(points), "evidence": evidence.strip()}
+        key = (url, identifier)
+        # Conflicting records for the same URL and finding must not establish a score.
+        if key in findings and findings[key] != finding:
+            finding = None
+        findings[key] = finding
+    return [finding for finding in findings.values() if finding is not None]
+
+
 def workbook_snapshot(wb, *, generated, scope=(), scripts=(), images=()):
     observations = {}
     input_rows = 0
@@ -52,7 +79,7 @@ def workbook_snapshot(wb, *, generated, scope=(), scripts=(), images=()):
     js = set(scripts)
     additional = []
     for sheet in wb:
-        if sheet.title in (SECRETS, CHANGES, REVIEWS):
+        if sheet.title in (SECRETS, CHANGES, REVIEWS, VERIFIED_FINDINGS_SHEET):
             continue
         if sheet.title == SUBDOMAINS:
             for _, status, name, first_seen, marker in records(sheet, width=5):
@@ -88,7 +115,7 @@ def workbook_snapshot(wb, *, generated, scope=(), scripts=(), images=()):
     groups = [[key[0], key[1], [positions[item.url] for item in group]]
               for key, group in group_items(items).items()]
     counts = Counter(row[1] for row in observations.values())
-    return {
+    run = {
         "generated": generated, "scope": sorted(set(scope)), "urls": list(observations.values()),
         "urlCollection": {"inputRows": input_rows, "uniqueUrls": len(observations),
                           "mergedRows": input_rows - len(observations)},
@@ -100,6 +127,11 @@ def workbook_snapshot(wb, *, generated, scope=(), scripts=(), images=()):
         "items": [asdict(item) for item in items], "groups": groups, "suggestions": {}, "model_calls": 0,
         "reviewed": False, "extra": additional,
     }
+    if VERIFIED_FINDINGS_SHEET in wb:
+        findings = workbook_findings(wb[VERIFIED_FINDINGS_SHEET], observations)
+        if findings:
+            run["verifiedFindings"] = findings
+    return run
 
 
 def read_dashboard(path):
