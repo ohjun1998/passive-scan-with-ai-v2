@@ -29,6 +29,34 @@ def write_shard(path, records):
 
 
 class EarlyReportTests(unittest.TestCase):
+    def test_compact_final_delivers_only_the_encrypted_final_html(self):
+        jobs = yaml.safe_load((ROOT / '.github/workflows/passive_recon.yml').read_text())['jobs']
+        steps = jobs['excel-reporter']['steps']
+        package = next(s for s in steps if s.get('id') == 'compact_package')
+        upload = next(s for s in steps if s.get('id') == 'compact_report')
+        self.assertIn('inputs.screenshots', package['if'])
+        self.assertEqual(upload['with']['path'], '${{ runner.temp }}/final_dashboard_secured.zip')
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reports = root / 'reports'
+            reports.mkdir()
+            single = reports / 'passive_recon_report_20261211_1200.html'
+            single.write_bytes(b'<p>Final coverage</p>')
+            (reports / 'diagnostics.log').write_bytes(b'diagnostic fixture')
+            env = dict(os.environ, RUNNER_TEMP=tmp, REPORT_PASSWORD='fixture-only')
+            command = ['bash', '-euo', 'pipefail', '-c', package['run']]
+            subprocess.run(command, cwd=root, env=env, check=True)
+            out = root / 'final_dashboard_secured.zip'
+            with ZipFile(out) as stored:
+                entry, = stored.infolist()
+                self.assertEqual(entry.filename, single.name)
+                self.assertTrue(entry.flag_bits & 1)
+                self.assertEqual(stored.read(entry, pwd=b'fixture-only'), single.read_bytes())
+            out.unlink()
+            (reports / 'passive_recon_report_20261211_1215.html').write_bytes(b'ambiguous')
+            self.assertNotEqual(subprocess.run(command, cwd=root, env=env).returncode, 0)
+            self.assertFalse(out.exists())
+
     def test_workflow_can_publish_before_screenshots_complete(self):
         jobs = yaml.safe_load((ROOT / '.github/workflows/passive_recon.yml').read_text())['jobs']
         job = jobs['basic-report']

@@ -21,6 +21,20 @@ def group(number="00", **overrides):
                  "batch_status": "timed_out", "database_status": "available"}, **overrides)
 
 
+def render_capture_script(script, snapshot):
+    template = TEMPLATE.read_text(encoding="utf-8")
+    functions = "function captureNumber(" + template.split("function captureNumber(", 1)[1].split("function gallery()", 1)[0]
+    setup = """
+const escape=String;
+const dateLabel=run=>run.generated;
+const reconTable=(headers,rows)=>JSON.stringify(rows);
+const run=JSON.parse(process.argv[1]), prior={...run,generated:'2026-12-01T13:00:00Z'};
+"""
+    result = subprocess.run(["node", "-e", setup + functions + script, json.dumps(snapshot)],
+                            capture_output=True, check=True, text=True)
+    return json.loads(result.stdout)
+
+
 class CaptureComparisonTests(unittest.TestCase):
     def setUp(self):
         directory = TemporaryDirectory()
@@ -72,14 +86,7 @@ class CaptureComparisonTests(unittest.TestCase):
         self.save("01", captured=0, failed=0, unconfirmed=0, unrecorded=10, database_status="missing")
         snap = {"scope": ["docs.example"], "generated": "2026-12-03T13:00:00Z", "executionOptions": OPTIONS,
                 "screenshotProgress": read_capture_progress(self.progress)}
-        template = TEMPLATE.read_text(encoding="utf-8")
-        functions = "function captureNumber(" + template.split("function captureNumber(", 1)[1].split("function gallery()", 1)[0]
         script = """
-const escape=String;
-const dateLabel=run=>run.generated;
-const reconTable=(headers,rows)=>JSON.stringify(rows);
-const run=JSON.parse(process.argv[1]), prior={...run,generated:'2026-12-01T13:00:00Z'};
-""" + functions + """
 const changed={...prior,executionOptions:{...prior.executionOptions,externalVerification:true}};
 const absent={...prior,screenshotProgress:undefined};
 console.log(JSON.stringify([
@@ -87,13 +94,12 @@ console.log(JSON.stringify([
   captureStatusPanel({...run,reportStage:'preliminary'}),captureStatusPanel({...run,executionOptions:{mode:'full',screenshots:false}}),
   captureStatusPanel({...run,screenshotProgress:undefined}),captureStatusPanel(run,{...prior,scope:['other.example']}),
   captureStatusPanel(run,{...prior,generated:run.generated}),
-  captureGroupMetrics({assigned:0,captured:0,failed:0,unconfirmed:0,unrecorded:0,retried:0,elapsed_seconds:0,database_status:'missing'})
+  captureMetrics([{assigned:0,captured:0,failed:0,unconfirmed:0,unrecorded:0,retried:0,elapsed_seconds:0,database_status:'missing'}],1)
 ]));
 """
-        result = subprocess.run(["node", "-e", script, json.dumps(snap)], capture_output=True, check=True, text=True)
-        actual = json.loads(result.stdout)
-        self.assertIn('["00 · 이번","시간 제한 도달","10","5","2","1","2","0","1분 5초","50%"]', actual[0])
-        self.assertIn('["01 · 이번","시간 제한 도달 · DB 기록 미확인","10","미기록"', actual[0])
+        actual = render_capture_script(script, snap)
+        self.assertIn('["00 · 이번","시간 제한 도달","10","5","2","1","2","0","0","1분 5초","50%"]', actual[0])
+        self.assertIn('["01 · 이번","시간 제한 도달 · DB 없음","10","미기록"', actual[0])
         self.assertIn('["02 · 이번","집계 미기록","미기록"', actual[0])
         self.assertIn("00 · 이전", actual[0])
         self.assertIn("실행 옵션이 다릅니다", actual[1])
@@ -104,4 +110,33 @@ console.log(JSON.stringify([
         self.assertIn("집계 미기록", actual[5])
         self.assertIn("범위가 다릅니다", actual[6])
         self.assertIn("시간 순서를 확인할 수 없습니다", actual[7])
-        self.assertEqual(actual[8], ["0", "0", "0", "0", "0", "0", "0초", "해당 없음"])
+        self.assertEqual(actual[8], ["0", "0", "0", "0", "0", "0", "0", "0초", "해당 없음"])
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required for viewer behavior checks")
+    def test_partial_observations_preserve_evidence_and_distinguish_missing_database_rows(self):
+        # All 20 group summaries are present, but two have no readable final database.
+        groups = []
+        for i in range(18):
+            captured = 574 + (i < 2)
+            failed = 1 + (i < 12)
+            groups.append(group(f"{i:02d}", assigned=captured + failed + 320, captured=captured,
+                                failed=failed, unconfirmed=0, unrecorded=320))
+        unknown = dict(captured=0, failed=0, unconfirmed=0)
+        groups += [group("18", assigned=896, unrecorded=896, database_status="unavailable", **unknown),
+                   group("19", assigned=895, unrecorded=895, database_status="missing", **unknown)]
+        last = dict(observed_at="2026-12-12T00:00:00Z", captured=275, failed=5, unconfirmed=0, unrecorded=616)
+        groups[18]["last_observation"] = last
+        snap = {"scope": ["docs.example"], "executionOptions": OPTIONS,
+                "screenshotProgress": {"schema": 1, "expectedGroups": 20, "groups": groups}}
+        mixed, complete, no_db, missing_group, panel = render_capture_script("""
+const groups=run.screenshotProgress.groups;
+console.log(JSON.stringify([captureMetrics(groups,20),captureMetrics(groups.slice(0,18),18),
+  captureMetrics(groups.slice(-2),2),captureMetrics(groups.slice(0,19),20),captureStatusPanel(run)]));
+""", snap)
+        self.assertEqual(mixed, ["17,915", "10,334", "30", "0", "5,760", "1,791", "0", "1분 5초", "57.68% 이상"])
+        self.assertEqual(complete[:6], ["16,124", "10,334", "30", "0", "5,760", "0"])
+        self.assertEqual(complete[-1], "64.09%")
+        self.assertEqual(no_db[:6], ["1,791", "미기록", "미기록", "미기록", "미기록", "1,791"])
+        self.assertEqual(no_db[-1], "미기록")
+        self.assertIn("기록된 작업 기준", missing_group[-1])
+        self.assertIn('["18 · 이번","2026-12-12T00:00:00Z","275","5","0","616"]', panel)
