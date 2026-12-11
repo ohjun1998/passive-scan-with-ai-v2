@@ -12,7 +12,8 @@ from itertools import groupby
 from datetime import datetime
 from filecmp import cmp as same_file_content
 from pathlib import Path
-from report_dashboard import generate_dashboard, is_http_status, read_feature_walk
+from report_dashboard import (VERIFIED_FINDINGS_SHEET, VERIFIED_FINDING_COLUMNS, generate_dashboard,
+                              is_http_status, read_feature_walk)
 from report_observations import compare_url_statuses, coverage, load_baseline
 from request_load import build_request_load
 from review_evidence import KEYWORDS, RISK_SHEET, evidence_label
@@ -875,6 +876,12 @@ def build_advanced_excel_report(*, include_excel=True, offline=True, workspace=P
                        request_load=request_load, execution_options=execution_options,
                        screenshot_progress_dir=workspace / "results")
     if include_excel:
+        findings_sheet = wb.create_sheet(VERIFIED_FINDINGS_SHEET)
+        findings_sheet.append(VERIFIED_FINDING_COLUMNS)
+        findings_sheet.freeze_panes = "A2"
+        for cell, width in zip(findings_sheet[1], (65, 18, 35, 14, 14, 14, 65)):
+            cell.font, cell.fill = font_header, fill_header
+            findings_sheet.column_dimensions[cell.column_letter].width = width
         wb.save(output.with_suffix(".xlsx"))
     wb.close()
     print(f"[+] HTML 대시보드 생성 완료 · {output}", flush=True)
