@@ -223,8 +223,16 @@ def generate_dashboard(wb, output, scope, scripts, previous_dir, *, response_cou
         current["requestLoad"] = request_load
     if execution_options is not None:
         current["executionOptions"] = execution_options
-    if os.environ.get("REPORT_SCREENSHOT_PHASE") == "collecting":
+    phase = os.environ.get("REPORT_SCREENSHOT_PHASE")
+    if phase == "collecting":
         current["reportStage"] = "preliminary"
+    elif phase == "recovered":
+        current["reportStage"] = "recovered"
+        current["recoverySource"] = {"runId": os.environ["REPORT_SOURCE_RUN_ID"],
+                                     "createdAt": os.environ["REPORT_SOURCE_CREATED_AT"],
+                                     "conclusion": os.environ["REPORT_SOURCE_CONCLUSION"],
+                                     "headSha": os.environ["REPORT_SOURCE_HEAD_SHA"], "recoveredAt": stamp}
+        current["generated"] = current["recoverySource"]["createdAt"]
     else:
         progress_dir = os.environ.get("REPORT_SCREENSHOT_PROGRESS_DIR") or screenshot_progress_dir
         if progress_dir and (execution_options or {}).get("screenshots") is not False:
@@ -241,7 +249,7 @@ def generate_dashboard(wb, output, scope, scripts, previous_dir, *, response_cou
     assigned = os.environ.get("REPORT_ASSIGNED_URLS", "")
     if assigned.isascii() and assigned.isdecimal():
         current["urlCoverage"] = {"assigned": int(assigned)}
-    run_number = os.environ.get("GITHUB_RUN_NUMBER", "")
+    run_number = os.environ.get("REPORT_SOURCE_RUN_NUMBER" if phase == "recovered" else "GITHUB_RUN_NUMBER", "")
     if run_number.isascii() and run_number.isdecimal():
         current["runId"] = int(run_number)
     if prior is not None:
