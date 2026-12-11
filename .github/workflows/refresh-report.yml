@@ -1,0 +1,83 @@
+name: Refresh Saved Report
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: '기존 Passive Scan 실행의 숫자 run ID · 저장된 HTML만 갱신'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  refresh:
+    name: Refresh an existing encrypted dashboard
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out trusted main revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # Same pin as Offline Report CI
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # Same pin as Offline Report CI
+        with:
+          python-version: "3.12"
+
+      - name: Verify the original run and final artifact
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.run_id }}
+        run: python refresh_report.py validate
+
+      - name: Download only the verified final artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ steps.source.outputs.artifact_id }}
+          run-id: ${{ steps.source.outputs.run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/passive-report-refresh-input
+
+      - name: Install offline report dependencies
+        run: python -m pip install -r requirements-local.txt
+
+      - name: Refresh and encrypt the saved HTML
+        timeout-minutes: 15
+        env:
+          REPORT_PASSWORD: ${{ secrets.ACTIONS_CRYPTO_PASSWORD }}
+        run: >-
+          python refresh_report.py refresh
+          --input "$RUNNER_TEMP/passive-report-refresh-input/passive_recon_report_secured.zip"
+          --output "$RUNNER_TEMP/passive-report-refresh-output/passive_recon_report_refreshed_secured.zip"
+
+      - name: Upload the separate encrypted report
+        id: refreshed
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: passive-recon-refreshed-${{ steps.source.outputs.run_id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/passive-report-refresh-output/passive_recon_report_refreshed_secured.zip
+          if-no-files-found: error
+          overwrite: false
+          compression-level: 0
+          retention-days: 14
+
+      - name: Link the original run and refreshed report
+        env:
+          SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+          REFRESHED_ARTIFACT_URL: ${{ steps.refreshed.outputs.artifact-url }}
+        run: |
+          printf '[원본 실행](%s/%s/actions/runs/%s)\n\n[갱신 보고서 다운로드](%s)\n\n다운로드 후 기존 암호로 내부 ZIP을 여세요.\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$SOURCE_RUN_ID" "$REFRESHED_ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove temporary report files
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/passive-report-refresh-input" "$RUNNER_TEMP/passive-report-refresh-output"
