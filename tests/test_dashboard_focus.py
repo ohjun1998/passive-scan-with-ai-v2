@@ -17,7 +17,7 @@ class DashboardFocusTests(unittest.TestCase):
         def between(first, following):
             return html[html.index(first):html.index(following, html.index(first))]
 
-        cls.helpers = (between("function focusCount(", "function reviewStatistics(") +
+        cls.helpers = (between("function storedOverviewDetails(", "function reviewStatistics(") +
                        between("function urlEvidenceKey(", "function urlEvidence(") +
                        between("function verifiedByUrl()", "function urlReviewState("))
 
@@ -27,6 +27,7 @@ let run;
 const verifiedByRun=new WeakMap();
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;');
 const intro=()=>'';
+const compareSummary=()=>'비교할 이전 실행이 없습니다.';
 """ + self.helpers + "\nconsole.log(JSON.stringify(" + expression + "));"
         proc = subprocess.run(["node", "-e", script], check=True, capture_output=True, text=True)
         return json.loads(proc.stdout)
@@ -69,3 +70,37 @@ const intro=()=>'';
         self.assertIn('data-view="archivePaths"', archive)
         self.assertNotIn('startUrlReview', public + archive + empty)
         self.assertIn('이 실행에는 검토할 URL이 없습니다.', empty)
+
+    def test_all_six_sections_and_recorded_distribution_are_visible_before_details(self):
+        home = self.evaluate("""(() => {
+          run={runId:4,scope:['scope.test'],urls:[['/a','scope.test','201'],['/b','scope.test','403'],['/c','','NotProbed']],
+            overviewStats:{urlCount:3,assetCount:2,statuses:{'201':1,'403':1,NotProbed:1},reviewStates:{unreviewed:3},
+              dashboardDetails:{rules:0,secrets:0,featurePages:2,features:9,packets:12,scripts:4,sourceTypes:2}},
+            reportQualityReview:{state:'partial',scope:{completedUrls:2}},reportStage:'recovered',
+            historyComparison:{state:'restore_failed'},executionOptions:{mode:'full'}};
+          return overview().split('<details')[0];
+        })()""")
+        for key in ('http','review','evidence','inventory','history','execution'):
+            self.assertIn('data-result-section="'+key+'"',home)
+        self.assertIn('HTTP 상태별 URL 수',home)
+        self.assertIn('>2xx</span><strong>1',home)
+        self.assertIn('>4xx</span><strong>1',home)
+        self.assertIn('data-url-evidence="response"',home)
+        self.assertIn('data-dashboard-review="unreviewed"',home)
+        self.assertIn('2개 · 일부 완료',home)
+        self.assertIn('복구본 미포함',home)
+        self.assertIn('이전 자료를 복원하지 못했습니다.',home)
+
+    def test_archive_uncomparable_and_public_truncated_sources_have_distinct_links(self):
+        archive, public = self.evaluate("""(() => {
+          run={archiveRecon:{scope:{assets:[]},paths:[],sources:[],business:{groups:[]},
+              comparison:{state:'compared',commonSources:[],newPaths:['/new']}}};const a=overview();
+          run={publicRecords:Array.from({length:5},(_,i)=>['Source '+i,'ok',i]),extra:[]};
+          return [a,overview()];
+        })()""")
+        self.assertIn('data-view="archiveSources"',archive)
+        self.assertNotIn('>새 경로</span>',archive)
+        self.assertNotIn('data-view="featureDiscovery"',archive+public)
+        self.assertIn('Source 3',public)
+        self.assertNotIn('Source 4',public)
+        self.assertIn('data-show-statistics',public)
