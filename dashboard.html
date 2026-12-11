@@ -1737,16 +1737,34 @@ function historyDescription(history={}) {
 }
 const coverageLabels={response:'HTTP 응답 확인',excluded:'보고서 제외 규칙 일치',unlinked:'URL과 일치하는 결과 미기록',
   transport:'전송 오류 기록',error:'오류 표기 · 원인 미확인',unknown:'기타 · 사유 미확인'};
-function urlEvidence(status) {
-  if(/^[1-5][0-9]{2}$/.test(status)) return coverageLabels.response;
-  return ({'Skipped(위험)':coverageLabels.excluded,'Static(생략)':coverageLabels.excluded,
-    NotProbed:coverageLabels.unlinked,TransportError:coverageLabels.transport,ProbeError:coverageLabels.error})[status]||coverageLabels.unknown;
+function collectionOnly(snapshot=run) {
+  return (snapshot.executionOptions?.mode||snapshot.requestLoad?.mode)==='collect';
 }
-function coverageCard(info) {
+function coverageLabelsFor(snapshot=run) {
+  return collectionOnly(snapshot)?{...coverageLabels,unlinked:'요청 생략 · 공개 기록 수집'}:coverageLabels;
+}
+function urlEvidenceKey(status) {
+  if(/^[1-5][0-9]{2}$/.test(status)) return 'response';
+  return ({'Skipped(위험)':'excluded','Static(생략)':'excluded',
+    NotProbed:'unlinked',TransportError:'transport',ProbeError:'error'})[status]||'unknown';
+}
+function urlEvidence(status,snapshot=run) {
+  return coverageLabelsFor(snapshot)[urlEvidenceKey(status)];
+}
+function collectionSummary(snapshot) {
+  const counts=snapshot.urlCollection;
+  if(!counts||![counts.inputRows,counts.uniqueUrls,counts.mergedRows].every(n=>Number.isSafeInteger(n)&&n>=0)||
+    counts.inputRows-counts.uniqueUrls!==counts.mergedRows||counts.uniqueUrls!==snapshot.urlCoverage?.total) return '';
+  const fmt=n=>n.toLocaleString('ko-KR')+'건';
+  return '<p class="v-foot">워크시트 URL 행 <b>'+fmt(counts.inputRows)+'</b> · 고유 URL <b>'+fmt(counts.uniqueUrls)+
+    '</b> · 중복 병합 <b>'+fmt(counts.mergedRows)+'</b><br>워크시트에 기록된 URL 행 기준입니다. 중복 URL의 출처와 JS 출처는 함께 보존합니다.</p>';
+}
+function coverageCard(info,snapshot=run) {
   if(!info?.counts) return '';
+  const collecting=collectionOnly(snapshot);
   const valid=n=>Number.isSafeInteger(n)&&n>=0;
   const fmt=n=>valid(n)?n.toLocaleString('ko-KR')+'건':'미기록';
-  const entries=Object.entries(coverageLabels).map(([key,label])=>({key,label,n:info.counts[key]}));
+  const entries=Object.entries(coverageLabelsFor(snapshot)).map(([key,label])=>({key,label,n:info.counts[key]}));
   const complete=valid(info.total)&&info.total>0&&entries.every(r=>valid(r.n))&&entries.reduce((sum,r)=>sum+r.n,0)===info.total;
   let pos=0;
   const slices=complete?entries.filter(r=>r.n>0).map(r=>{
@@ -1754,14 +1772,18 @@ function coverageCard(info) {
     return 'var(--url-'+r.key+') '+start+'% '+pos+'%';
   }).join(','):'';
   const pct=n=>(100*n/info.total).toLocaleString('ko-KR',{maximumFractionDigits:1})+'%';
-  const graph=complete?'<div class="v-ring" aria-hidden="true" style="background:conic-gradient('+slices+')"><div><b>'+pct(info.counts.response)+'</b><small>응답 확인</small></div></div>':'';
-  return '<article class="panel panel-pad execution-summary viz-card" id="coverage-viz"><div class="panel-head"><h3>URL별 검사 결과 확인 범위</h3>'+
+  const graph=complete?'<div class="v-ring" aria-hidden="true" style="background:conic-gradient('+slices+')"><div>'+
+    (collecting?'<b>공개 기록</b><small>대상 요청 생략</small>':'<b>'+pct(info.counts.response)+'</b><small>응답 확인</small>')+'</div></div>':'';
+  return '<article class="panel panel-pad execution-summary viz-card" id="coverage-viz"><div class="panel-head"><h3>'+(collecting?'URL별 수집 기록':'URL별 검사 결과 확인 범위')+'</h3>'+
     '<button class="link-btn" data-view="urls">URL별 근거 ›</button></div><div class="v-cover">'+graph+
-    '<div class="v-pop"><small>보고서 고유 URL</small><strong>'+fmt(info.total)+'</strong><span>검사 작업 배정 <b>'+fmt(info.assigned)+'</b></span></div></div>'+
-    '<table class="v-table v-legend"><thead><tr><th scope="col">검사 결과</th><th scope="col">건수</th>'+(complete?'<th scope="col">비율</th>':'')+'</tr></thead><tbody>'+
+    '<div class="v-pop"><small>보고서 고유 URL</small><strong>'+fmt(info.total)+'</strong><span>'+
+    (collecting?'대상 HTTP 요청 생략':'검사 작업 배정 <b>'+fmt(info.assigned)+'</b>')+'</span></div></div>'+
+    '<table class="v-table v-legend"><thead><tr><th scope="col">'+(collecting?'수집 근거':'검사 결과')+'</th><th scope="col">건수</th>'+(complete?'<th scope="col">비율</th>':'')+'</tr></thead><tbody>'+
     entries.map(r=>'<tr><th scope="row"><i style="background:var(--url-'+r.key+')" aria-hidden="true"></i>'+
     (r.n>0?'<button type="button" class="status-drill" data-url-evidence="'+r.key+'">'+r.label+'</button>':r.label)+'</th><td>'+fmt(r.n)+'</td>'+(complete?'<td>'+pct(r.n)+'</td>':'')+'</tr>').join('')+
-    '</tbody></table><p class="v-foot">배정 건수는 작업 입력 목록 기준이며, 결과는 URL별 마지막 기록 기준입니다.</p></article>';
+    '</tbody></table>'+collectionSummary(snapshot)+'<p class="v-foot">'+
+    (collecting?'공개 기록 수집 모드에서 NotProbed는 대상 URL에 HTTP 요청을 보내지 않은 기록입니다.':
+    '배정 건수는 작업 입력 목록 기준이며, 결과는 URL별 마지막 기록 기준입니다.')+'</p></article>';
 }
 function hostRows() {
   const observations=run.hostCoverage||{};
@@ -1790,7 +1812,7 @@ function overview() {
   const coverageMetrics=summary&&Number.isSafeInteger(run.urlCoverage.total)&&run.urlCoverage.total>0?
     '<div class="kpis">'+metric('수집된 고유 URL',run.urlCoverage.total,'개','이번 보고서 전체','urls','url','')+
     coverageMetric('HTTP 응답 기록','response',summary,run.urlCoverage.total)+
-    coverageMetric('결과 연결 안 됨','unlinked',summary,run.urlCoverage.total)+
+    coverageMetric(collectionOnly()?'HTTP 요청 생략':'결과 연결 안 됨','unlinked',summary,run.urlCoverage.total)+
     coverageMetric('제외 규칙 일치','excluded',summary,run.urlCoverage.total)+'</div>':
     '<div class="kpis">'+
     metric('서브도메인',run.overviewStats?.assetCount ?? run.assets.length,'개','보고서에 기록된 호스트','assets','asset','')+
@@ -1970,7 +1992,7 @@ function toolbar() {
       (view==='urls'&&values.some(v=>!v)?option('상태 없음','상태 없음',filter):'')+values.filter(Boolean).map(v=>option(v,v,filter)).join('')+'</select>':'')+
     '<button id="sort" class="select">'+(descending?'이름순 ↓':'이름순 ↑')+'</button></div>'+
     (facets&&assetType==='custom-extension'?assetExtensionForm():'')+
-    (view==='urls'&&(assetHost||urlEvidenceFilter)?'<p class="url-host-filter">'+escape([assetHost,coverageLabels[urlEvidenceFilter]].filter(Boolean).join(' · '))+' <button class="link-btn" id="clearUrlContext">조건 해제</button></p>':'');
+    (view==='urls'&&(assetHost||urlEvidenceFilter)?'<p class="url-host-filter">'+escape([assetHost,coverageLabelsFor()[urlEvidenceFilter]].filter(Boolean).join(' · '))+' <button class="link-btn" id="clearUrlContext">조건 해제</button></p>':'');
 }
 function assetTypePicker(option) {
   const {groups,extensions}=urlFileFacets();
@@ -2003,7 +2025,7 @@ function drawRows() {
       const row=table.rows[id];
       return (!filter||(row[table.filter]||(view==='urls'?'상태 없음':''))===filter) &&
         (view!=='urls'||((!assetHost||row[1]===assetHost) &&
-          (!urlEvidenceFilter||urlEvidence(row[2])===coverageLabels[urlEvidenceFilter]) &&
+          (!urlEvidenceFilter||urlEvidenceKey(row[2])===urlEvidenceFilter) &&
           (!urlFunction||row[3]===urlFunction))) &&
         (!key||(view==='urls'?urlColumns(row):row).some(cell=>String(cell).toLowerCase().includes(key)));
     });

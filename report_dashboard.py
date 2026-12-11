@@ -37,8 +37,17 @@ def hostname(url):
         return ""
 
 
+def evidence_values(value):
+    return [part.strip() for part in value.split(", ") if part.strip() not in ("", "-", "'-")]
+
+
+def merge_evidence(previous, current):
+    return ", ".join(dict.fromkeys(evidence_values(previous) + evidence_values(current))) or current
+
+
 def workbook_snapshot(wb, *, generated, scope=(), scripts=(), images=()):
     observations = {}
+    input_rows = 0
     domains = {}
     js = set(scripts)
     additional = []
@@ -59,12 +68,16 @@ def workbook_snapshot(wb, *, generated, scope=(), scripts=(), images=()):
             _, category, status, url, marker, _, server, tech, source, files = (cells + [""] * 10)[:10]
             if not url:
                 continue
+            input_rows += 1
             host = hostname(url)
+            previous = observations.get(url)
+            if previous:
+                source = merge_evidence(previous[4], source)
+                files = merge_evidence(previous[8], files)
             observations[url] = [url, host, status, category, source, marker, server, tech, files]
             if host:
                 domains.setdefault(host, [host, "", "", ""])
-            if files not in ("", "-"):
-                js.update(files.split(", "))
+            js.update(evidence_values(files))
             if re.search(r"\.m?js(?:[?#]|$)", url, re.I):
                 js.add(url)
     items, secrets = read_workbook(wb)
@@ -77,6 +90,8 @@ def workbook_snapshot(wb, *, generated, scope=(), scripts=(), images=()):
     counts = Counter(row[1] for row in observations.values())
     return {
         "generated": generated, "scope": sorted(set(scope)), "urls": list(observations.values()),
+        "urlCollection": {"inputRows": input_rows, "uniqueUrls": len(observations),
+                          "mergedRows": input_rows - len(observations)},
         "assets": [domains[h] + [counts[h]] for h in sorted(domains)],
         "scripts": sorted(js), "images": sorted(images),
         "changes": list(records(wb[CHANGES], width=3)), "reviews": list(records(wb[REVIEWS], width=4)),

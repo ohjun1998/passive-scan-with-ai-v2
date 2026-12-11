@@ -20,8 +20,11 @@ for DOMAIN in $(cat $MY_TARGET); do
         BASE_DOMAIN=$(echo "$DOMAIN" | sed 's/^\*\.//')
         echo "[+] [Subfinder] 와일드카드 타겟 탐색: $BASE_DOMAIN"
         # 나중에 파일 병합 시 충돌을 막기 위해 'SAFE_DOMAIN:SUBDOMAIN' 형태로 태그를 달아 출력
-        subfinder -d $BASE_DOMAIN -all -silent | awk -v sd="$SAFE_DOMAIN" '{print sd":"$0}' >> results/discovered_subdomains_${GROUP}.txt
-        echo "${SAFE_DOMAIN}:${BASE_DOMAIN}" >> results/discovered_subdomains_${GROUP}.txt
+        # *.example.test permits descendants only. The apex requires its own
+        # exact target line, and unexpected upstream names must not widen scope.
+        subfinder -d "$BASE_DOMAIN" -all -silent | awk -v sd="$SAFE_DOMAIN" -v base="$BASE_DOMAIN" \
+            'length($0) > length(base) + 1 && substr($0, length($0) - length(base)) == "." base {print sd":"$0}' \
+            >> results/discovered_subdomains_${GROUP}.txt
     else
         SAFE_DOMAIN="$DOMAIN"
         echo "${SAFE_DOMAIN}:${DOMAIN}" >> results/discovered_subdomains_${GROUP}.txt

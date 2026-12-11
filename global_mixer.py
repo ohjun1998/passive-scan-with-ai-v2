@@ -5,6 +5,7 @@ import re
 import posixpath
 import sqlite3
 from urllib.parse import urlparse, parse_qsl
+from domain_scope import ScopeRule
 
 def make_absolute(url, domain):
     if url.startswith('http://') or url.startswith('https://'): return url
@@ -29,6 +30,9 @@ def run_mixer():
         targets = [line.strip() for line in f if line.strip()]
 
     target_map = {get_safe_domain(t): t for t in targets}
+    target_rules = {key: ScopeRule(value[2:] if value.startswith('*.') else value,
+                                  value.startswith('*.'), False)
+                    for key, value in target_map.items()}
 
     js_url_converter = {}
     for mf in glob.glob('results/*_js_mapping.txt'):
@@ -68,14 +72,9 @@ def run_mixer():
                     else: raw_url = line_str
 
                     abs_url = make_absolute(raw_url, base_domain)
-                    parsed_netloc = urlparse(abs_url).netloc.split(':')[0]
-                    
-                    if is_wildcard:
-                        if not (parsed_netloc == base_domain or parsed_netloc.endswith('.' + base_domain)):
-                            continue
-                    else:
-                        if parsed_netloc != base_domain:
-                            continue
+                    parsed_netloc = urlparse(abs_url).hostname or ''
+                    if not target_rules[safe_domain].matches(parsed_netloc):
+                        continue
                             
                     all_urls.add(abs_url)
         except: pass
@@ -100,11 +99,7 @@ def run_mixer():
         host = parsed.hostname or ''
         if parsed.scheme not in ('http', 'https') or parsed.username or parsed.password:
             continue
-        if not any(
-            host == target[2:] or host.endswith('.' + target[2:])
-            if target.startswith('*.') else host == target
-            for target in targets
-        ):
+        if not any(rule.matches(host) for rule in target_rules.values()):
             continue
         
         if parsed.path.lower().endswith(junk_exts): continue
@@ -137,8 +132,7 @@ def run_mixer():
     roots = sorted(
         f'https://{host}/' for host in hosts if host and
         re.fullmatch(r'[a-z0-9][a-z0-9.-]*[a-z0-9]', host) and
-        any(host == target[2:] or host.endswith('.' + target[2:])
-            if target.startswith('*.') else host == target for target in targets)
+        any(rule.matches(host) for rule in target_rules.values())
     )
     # Fixed ceiling: a workflow input cannot raise it accidentally.
     selected = roots[:20]

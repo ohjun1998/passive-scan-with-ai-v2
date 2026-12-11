@@ -276,11 +276,10 @@ def build_advanced_excel_report(*, include_excel=True, offline=True, workspace=P
         is_wildcard = raw_target.startswith('*.')
         base_domain = raw_target[2:] if is_wildcard else raw_target
 
-        if 'linkfinder' in filename or 'jsluice' in filename: source_tool = 'LinkFinder'
-        elif 'waybackurls' in filename: source_tool = 'Waybackurls'
-        elif 'gau' in filename: source_tool = 'GAU'
-        elif 'katana' in filename: source_tool = 'Katana'
-        else: continue
+        source_tool = {
+            'linkfinder': 'LinkFinder', 'waybackurls': 'Waybackurls',
+            'gau': 'GAU', 'katana': 'Katana',
+        }[match.group(2)]
 
         try:
             with open(file_path, 'r', encoding='utf-8-sig', errors='ignore') as f:
@@ -296,12 +295,8 @@ def build_advanced_excel_report(*, include_excel=True, offline=True, workspace=P
                     if js_file in js_url_converter: js_file = js_url_converter[js_file]
 
                     abs_url = make_absolute(raw_url, base_domain)
-                    parsed_netloc = urlparse(abs_url).hostname or ""
-
-                    if is_wildcard:
-                        if not (parsed_netloc == base_domain or parsed_netloc.endswith('.' + base_domain)): continue
-                    else:
-                        if parsed_netloc != base_domain: continue
+                    if not scoped_url(abs_url, raw_target):
+                        continue
 
                     if urlparse(abs_url).path.lower().endswith(junk_extensions): continue
 
