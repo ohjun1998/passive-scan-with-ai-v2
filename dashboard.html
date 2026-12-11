@@ -2209,10 +2209,12 @@ function captureDuration(n) {
   const minutes=Math.floor(n/60);
   return minutes?minutes.toLocaleString('ko-KR')+'분 '+n%60+'초':n+'초';
 }
-function captureRate(captured,assigned) {
+function captureRate(captured,assigned,partial) {
   if(!Number.isSafeInteger(captured)||!Number.isSafeInteger(assigned)) return '미기록';
   if(!assigned) return '해당 없음';
-  return (100*captured/assigned).toLocaleString('ko-KR',{maximumFractionDigits:1})+'%';
+  const percent=100*captured/assigned;
+  const display=partial?Math.floor(percent*100)/100:percent;
+  return display.toLocaleString('ko-KR',{maximumFractionDigits:2})+(partial?'% 이상':'%');
 }
 function captureComparisonReason(snapshot,prior) {
   if(!prior) return '비교할 이전 보고서가 없습니다.';
@@ -2231,25 +2233,25 @@ function captureComparisonReason(snapshot,prior) {
     return '두 실행의 시간 순서를 확인할 수 없습니다.';
   return '';
 }
-function captureGroupMetrics(group) {
-  if(!group) return Array(8).fill('미기록');
-  const known=group.database_status==='available'||group.assigned===0;
-  return [captureNumber(group.assigned),captureNumber(known?group.captured:null),
-    captureNumber(known?group.failed:null),captureNumber(known?group.unconfirmed:null),
-    captureNumber(group.unrecorded),captureNumber(group.retried),captureDuration(group.elapsed_seconds),
-    captureRate(known?group.captured:null,group.assigned)];
-}
-function captureSummary(progress) {
-  const groups=progress?.groups||[];
-  if(!groups.length) return Array(8).fill('미기록');
-  const totals={assigned:0,captured:0,failed:0,unconfirmed:0,unrecorded:0,retried:0,
-    elapsed_seconds:0,database_status:'available'};
+function captureMetrics(groups,expectedGroups) {
+  if(!groups.length) return Array(9).fill('미기록');
+  const totals={assigned:0,captured:0,failed:0,unconfirmed:0,unrecorded:0,unknown:0,retried:0,elapsed:0};
   for(const group of groups) {
-    for(const key of ['assigned','captured','failed','unconfirmed','unrecorded','retried']) totals[key]+=group[key];
-    totals.elapsed_seconds=Math.max(totals.elapsed_seconds,group.elapsed_seconds);
-    if(group.assigned&&group.database_status!=='available') totals.database_status='unavailable';
+    totals.assigned+=group.assigned;
+    totals.retried+=group.retried;
+    totals.elapsed=Math.max(totals.elapsed,group.elapsed_seconds);
+    if(group.database_status==='available') {
+      for(const key of ['captured','failed','unconfirmed','unrecorded']) totals[key]+=group[key];
+    } else {
+      totals.unknown+=group.assigned;
+    }
   }
-  return captureGroupMetrics(totals);
+  const known=totals.assigned===0||totals.assigned>totals.unknown;
+  const observed=n=>known?captureNumber(n):'미기록';
+  let rate=captureRate(known?totals.captured:null,totals.assigned,totals.unknown>0);
+  if(groups.length<expectedGroups&&known) rate+=' (기록된 작업 기준)';
+  return [captureNumber(totals.assigned),observed(totals.captured),observed(totals.failed),observed(totals.unconfirmed),
+    observed(totals.unrecorded),captureNumber(totals.unknown),captureNumber(totals.retried),captureDuration(totals.elapsed),rate];
 }
 function captureStatusPanel(snapshot,prior) {
   const head='<article class="panel panel-pad capture-status"><div class="panel-head"><h3>스크린샷 촬영 결과</h3></div>';
@@ -2262,31 +2264,44 @@ function captureStatusPanel(snapshot,prior) {
   if(progress?.schema!==1||!progress.groups?.length) return head+'<p>작업별 촬영 집계 미기록 · 촬영률과 이미지 누락 사유를 확인할 수 없습니다.</p></article>';
   const reason=captureComparisonReason(snapshot,prior);
   const baseline=reason||prior.screenshotProgress?.schema!==1?undefined:prior.screenshotProgress;
-  const headers=['배정 URL','첫 촬영 성공','실패 기록','결과 미확정','결과 기록 없음','재촬영','소요시간','촬영률'];
-  const summaryRow=(label,record)=>[label,record?record.groups.length+' / '+record.expectedGroups:'미기록',...captureSummary(record)];
+  const headers=['배정 URL','확인 성공','명시 실패','결과 미확정','DB에 행 없음','DB 미확인 배정','재촬영','촬영 시간','확인 촬영률'];
+  const summaryRow=(label,record)=>[label,record?record.groups.length+' / '+record.expectedGroups:'미기록',
+    ...captureMetrics(record?.groups||[],record?.expectedGroups)];
   const totals=[summaryRow('이번 실행',progress)];
   if(!reason) totals.push(summaryRow('이전 실행',baseline));
   const statuses={completed:'종료',timed_out:'시간 제한 도달',error:'명령 오류',empty:'배정 없음'};
   function groupRow(tag,group) {
     let status=group?statuses[group.batch_status]||'미기록':'집계 미기록';
-    if(group?.assigned&&group.database_status!=='available') status+=' · DB 기록 미확인';
-    return [tag,status,...captureGroupMetrics(group)];
+    if(group?.assigned&&group.database_status==='missing') status+=' · DB 없음';
+    if(group?.assigned&&group.database_status==='unavailable') status+=' · DB 판독 불가';
+    return [tag,status,...captureMetrics(group?[group]:[],1)];
   }
   const currentGroups=new Map(progress.groups.map(row=>[row.group,row]));
   const previousGroups=new Map((baseline?.groups||[]).map(row=>[row.group,row]));
   const detail=[];
+  const lastSeen=[];
   for(let i=0;i<progress.expectedGroups;i++) {
     const id=String(i).padStart(2,'0');
-    detail.push(groupRow(id+' · 이번',currentGroups.get(id)));
-    if(previousGroups.size) detail.push(groupRow(id+' · 이전',previousGroups.get(id)));
+    const groups=[[id+' · 이번',currentGroups.get(id)]];
+    if(previousGroups.size) groups.push([id+' · 이전',previousGroups.get(id)]);
+    for(const [tag,group] of groups) {
+      detail.push(groupRow(tag,group));
+      const priorObservation=group?.last_observation;
+      if(priorObservation&&group.database_status!=='available') {
+        lastSeen.push([tag,priorObservation.observed_at,captureNumber(priorObservation.captured),
+          captureNumber(priorObservation.failed),captureNumber(priorObservation.unconfirmed),captureNumber(priorObservation.unrecorded)]);
+      }
+    }
   }
   let notice=reason||'비교한 이전 실행 '+dateLabel(prior);
   if(!reason&&!previousGroups.size) notice+=' · 작업별 촬영 집계 미기록';
   return head+reconTable(['실행','기록된 작업',...headers],totals)+
-    '<p>저장된 작업만 합산합니다. 소요시간은 가장 오래 걸린 작업의 촬영 시간이며 촬영률은 배정 URL 대비 첫 촬영 성공 비율입니다.</p>'+
+    '<p>확인 촬영률은 종료 시 확인된 성공 수를 기록된 작업의 배정 URL 수로 나눈 값입니다. DB를 확인할 수 없는 작업이 있으면 확인된 성공만으로 계산한 하한을 표시합니다. 작업 집계 자체가 빠지면 해당 작업의 배정 수도 알 수 없습니다. 촬영 시간은 가장 오래 촬영한 작업을 기준으로 하며 러너 준비 시간은 제외합니다.</p>'+
     '<p>'+escape(notice)+'</p><details><summary>작업별 촬영 기록</summary>'+
     reconTable(['작업','종료 상태',...headers],detail)+
-    '<p>결과 미확정은 DB 행에 성공 이미지나 실패 판정이 없는 경우입니다. 결과 기록 없음은 배정된 URL의 행을 확인할 수 없는 경우이며, 시간 제한에 도달한 작업에서도 개별 URL의 시도 여부는 알 수 없습니다.</p></details></article>';
+    '<p>결과 미확정은 DB 행이 있지만 성공 이미지나 실패 판정이 없는 경우입니다. DB에 행 없음은 읽을 수 있는 DB에서 해당 URL을 찾지 못한 경우입니다. DB 미확인 배정은 DB가 없거나 판독할 수 없는 작업에 배정된 URL 수입니다.</p></details>'+
+    (lastSeen.length?'<details><summary>종료 전 마지막 관측</summary><p>아래 작업은 종료 시 DB를 확인할 수 없어 중간 관측값을 별도로 보존했습니다. 위 합계는 종료 시 확인한 결과만 포함합니다.</p>'+
+      reconTable(['작업','관측 시각 (UTC)','관측 성공','관측 실패','결과 미확정','DB에 행 없음'],lastSeen)+'</details>':'')+'</article>';
 }
 function gallery() {
   const state=galleryView(run), total=state.names.length;

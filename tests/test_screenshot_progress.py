@@ -11,10 +11,14 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import yaml
 
-from screenshot_progress import finish, read_targets
+from report_dashboard import generate_dashboard, read_dashboard, write_dashboard
+from report_screenshots import read_capture_progress
+from screenshot_progress import finish, observation_path, read_targets, watch
+from test_dashboard import sample_workbook
 
 
 class ScreenshotProgressTests(unittest.TestCase):
@@ -81,6 +85,76 @@ class ScreenshotProgressTests(unittest.TestCase):
         result = self.finish(1)
         self.assertEqual((result["unrecorded"], result["database_status"], result["batch_status"]), (4, "unavailable", "error"))
         self.assertEqual((self.output / "screenshot_manifest_00.json").read_text(), "{}")
+
+    def sample_once(self):
+        with patch("screenshot_progress.time.sleep", side_effect=InterruptedError), \
+                contextlib.redirect_stdout(StringIO()), self.assertRaises(InterruptedError):
+            watch("00", read_targets(self.targets), self.database)
+
+    def test_last_available_observation_survives_unreadable_final_db_and_html_reissue(self):
+        self.record([(self.urls[0], "001.png", 0), (self.urls[1], "", 1), (self.urls[2], "", 0)])
+        def interrupt(iteration):
+            if iteration == 0:
+                self.database.write_bytes(b"unreadable database")
+            else:
+                raise InterruptedError
+        iterations = iter(range(2))
+        with patch("screenshot_progress.time.sleep", side_effect=lambda _: interrupt(next(iterations))), \
+                contextlib.redirect_stdout(StringIO()), self.assertRaises(InterruptedError):
+            watch("00", read_targets(self.targets), self.database)
+        saved = self.finish(124)
+        self.assertEqual((saved["database_status"], saved["captured"], saved["unrecorded"]), ("unavailable", 0, 4))
+        previous = saved["last_observation"]
+        self.assertRegex(previous["observed_at"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+        self.assertEqual([previous[k] for k in ("captured", "failed", "unconfirmed", "unrecorded")], [1, 1, 1, 1])
+        self.assertNotIn("target_digest", json.dumps(saved))
+        self.assertNotIn("example.invalid", observation_path(self.database, "00").read_text())
+        # Reopening an existing encrypted report uses the same snapshot sanitizer.
+        workbook = sample_workbook()
+        self.addCleanup(workbook.close)
+        report = self.root / "report.html"
+        with patch.dict(os.environ, {"REPORT_SCREENSHOT_PHASE": "", "REPORT_SCREENSHOT_PROGRESS_DIR": str(self.output)}):
+            generate_dashboard(workbook, report, ["docs.example"], [], self.root / "previous",
+                               execution_options={"mode": "full", "screenshots": True})
+        runs = read_dashboard(report)
+        self.assertEqual(runs[0]["screenshotProgress"]["groups"][0]["last_observation"], previous)
+        write_dashboard(report, runs)
+        self.assertEqual(read_dashboard(report)[0]["screenshotProgress"]["groups"][0]["last_observation"], previous)
+
+    def test_snapshot_identity_and_time_bind_it_to_one_assignment(self):
+        self.record([(self.urls[0], "early.png", 0)])
+        self.sample_once()
+        path = observation_path(self.database, "00")
+        saved = json.loads(path.read_text())
+        self.database.unlink()
+        for field, value in [("run", "another-run"), ("attempt", "another-attempt"), ("group", "19")]:
+            with self.subTest(field=field):
+                path.write_text(json.dumps({**saved, "key": {**saved["key"], field: value}}))
+                self.assertNotIn("last_observation", self.finish(1))
+        for stamp in ("2000-01-01T00:00:00Z", "2099-01-01T00:00:00Z", "bad timestamp"):
+            with self.subTest(stamp=stamp):
+                path.write_text(json.dumps({**saved, "observation": {**saved["observation"], "observed_at": stamp}}))
+                self.assertNotIn("last_observation", self.finish(1))
+        path.write_text(json.dumps(saved))
+        self.targets.write_text("\n".join(reversed(self.urls)))
+        self.assertEqual(self.finish(1)["last_observation"]["captured"], 1)
+        self.targets.write_text("\n".join(self.urls[:-1] + ["https://example.invalid/replacement"]))
+        self.assertNotIn("last_observation", self.finish(1))
+
+    def test_final_readable_db_supersedes_previous_and_invalid_prior_cannot_hide_current_summary(self):
+        self.record([(self.urls[0], "early.png", 0)])
+        self.sample_once()
+        self.assertNotIn("last_observation", self.finish(0))
+        self.database.unlink()
+        summary = self.finish(1)
+        path = self.output / "screenshot_progress_00.json"
+        previous = summary["last_observation"]
+        for overrides in ({"captured": True}, {"captured": -1}, {"unrecorded": 4}, {"observed_at": "2024-02-31T00:00:00Z"}):
+            with self.subTest(overrides=overrides):
+                path.write_text(json.dumps({**summary, "last_observation": {**previous, **overrides}}))
+                row, = read_capture_progress(self.output)["groups"]
+                self.assertEqual(row["unrecorded"], 4)
+                self.assertNotIn("last_observation", row)
 
     def test_capture_job_has_one_batch_call_and_an_independent_encrypted_checkpoint(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/passive_recon.yml").read_text()

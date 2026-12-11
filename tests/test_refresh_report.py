@@ -70,7 +70,7 @@ class TrustedArtifactTests(unittest.TestCase):
     def test_requires_unique_unexpired_size_bounded_matching_artifact(self):
         original = deepcopy(self.artifact)
         cases = {"name": "passive-recon-refreshed-123-999-1", "expired": True,
-                 "size_in_bytes": refresh.MAX_ARCHIVE + 1,
+                 "size_in_bytes": refresh.MAX_SOURCE_ARCHIVE + 1,
                  "workflow_run": {**original["workflow_run"], "id": 124}}
         for field, value in cases.items():
             with self.subTest(field=field):
@@ -80,6 +80,11 @@ class TrustedArtifactTests(unittest.TestCase):
         self.listing["artifacts"] = [original, deepcopy(original)]
         with self.assertRaises(ValueError):
             self.select()
+
+    def test_legacy_full_archive_larger_than_one_gib_but_report_output_stays_bounded(self):
+        self.artifact["size_in_bytes"] = 1_140_313_241
+        self.assertEqual(self.select(), 456)
+        self.assertLess(refresh.MAX_OUTPUT_ARCHIVE, self.artifact["size_in_bytes"])
 
     def test_fetches_only_exact_artifact_name_once_and_rejects_truncated_matches(self):
         self.assertEqual(self.select(), 456)
@@ -202,7 +207,7 @@ class RefreshSavedReportTests(unittest.TestCase):
     def test_rejects_plaintext_duplicate_members_symlinks_and_size_limits(self):
         with patch.object(refresh, "MAX_HTML", 1), self.assertRaises(ValueError):
             refresh.refresh(self.archive, self.output, self.password)
-        with patch.object(refresh, "MAX_ARCHIVE", 1), self.assertRaises(ValueError):
+        with patch.object(refresh, "MAX_SOURCE_ARCHIVE", 1), self.assertRaises(ValueError):
             refresh.refresh(self.archive, self.output, self.password)
         with patch.object(refresh, "MAX_MEMBERS", 0), self.assertRaises(ValueError):
             refresh.refresh(self.archive, self.output, self.password)
@@ -245,7 +250,8 @@ class RefreshWorkflowTests(unittest.TestCase):
         document = yaml.safe_load(source)
         triggers = document.get("on", document.get(True))
         self.assertEqual(set(triggers), {"workflow_dispatch"})
-        self.assertEqual(set(triggers["workflow_dispatch"]["inputs"]), {"run_id"})
+        self.assertEqual(set(triggers["workflow_dispatch"]["inputs"]), {"run_id", "verify_checkpoints"})
+        self.assertFalse(triggers["workflow_dispatch"]["inputs"]["verify_checkpoints"]["default"])
         self.assertEqual(document["permissions"], {"contents": "read", "actions": "read"})
         job = document["jobs"]["refresh"]
         self.assertIn("github.ref == 'refs/heads/main'", job["if"])
@@ -257,10 +263,18 @@ class RefreshWorkflowTests(unittest.TestCase):
         checkout = next(step for step in steps if step.get("uses", "").startswith("actions/checkout@"))
         self.assertFalse(checkout["with"]["persist-credentials"])
         secret_steps = [step for step in steps if "ACTIONS_CRYPTO_PASSWORD" in str(step)]
-        self.assertEqual(len(secret_steps), 1)
+        self.assertEqual(len(secret_steps), 2)
         self.assertIn("refresh_report.py refresh", secret_steps[0]["run"])
+        verify = secret_steps[1]
+        self.assertEqual(verify["if"], "inputs.verify_checkpoints")
+        self.assertIn("verify_capture_checkpoints.py", verify["run"])
+        checkpoint = next(s for s in steps if s.get("with", {}).get("pattern") == "screenshot-checkpoint-*")
+        self.assertFalse(checkpoint["with"]["merge-multiple"])
+        self.assertEqual(checkpoint["with"]["run-id"], "${{ steps.source.outputs.run_id }}")
         upload = next(step for step in steps if step.get("uses", "").startswith("actions/upload-artifact@"))
         self.assertEqual(upload["with"]["path"], "${{ runner.temp }}/passive-report-refresh-output/passive_recon_report_refreshed_secured.zip")
+        self.assertLess(steps.index(upload), steps.index(checkpoint))
+        self.assertLess(steps.index(checkpoint), steps.index(verify))
         self.assertFalse(upload["with"]["overwrite"])
         self.assertTrue(upload["with"]["name"].startswith("passive-recon-refreshed-"))
         summary = next(step for step in steps if "GITHUB_STEP_SUMMARY" in step.get("run", ""))

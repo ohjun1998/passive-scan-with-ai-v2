@@ -4,13 +4,16 @@ import argparse
 from collections import Counter
 from contextlib import closing
 from datetime import datetime, timezone
+from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import sqlite3
+from tempfile import NamedTemporaryFile
 import time
 from urllib.parse import urlsplit
 
-from report_screenshots import export_manifest
+from report_screenshots import export_manifest, last_capture_observation
 
 
 def read_targets(path):
@@ -74,20 +77,77 @@ def progress_line(group, counts, database_status):
             f"DB {database_status}")
 
 
+def observation_path(database, group):
+    return database.with_name(f".{database.name}.observation-{group}.json")
+
+
+def observation_key(group, targets):
+    # Only the identity of the assigned set is needed locally; don't store its addresses.
+    target_bytes = json.dumps(sorted(targets), ensure_ascii=False, separators=(",", ":")).encode()
+    return {"group": group, "target_digest": sha256(target_bytes).hexdigest(),
+            "run": os.environ.get("GITHUB_RUN_ID", ""), "attempt": os.environ.get("GITHUB_RUN_ATTEMPT", "")}
+
+
+def save_observation(path, key, counts, now):
+    observation = {"observed_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), **counts}
+    temporary = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump({"key": key, "observation": observation}, stream)
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def previous_observation(path, key, assigned, elapsed, finished_at):
+    if path.is_symlink() or not path.is_file():
+        return None
+    try:
+        with path.open("rb") as stream:
+            raw = stream.read(4097)
+        if len(raw) > 4096:
+            return None
+        saved = json.loads(raw)
+        if not isinstance(saved, dict) or saved.get("key") != key:
+            return None
+        observation = last_capture_observation(saved.get("observation"), assigned)
+        if observation is not None:
+            stamp = datetime.strptime(observation["observed_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+            age = (finished_at - stamp).total_seconds()
+            # Bash SECONDS and the observation timestamp are both rounded to seconds.
+            if 0 <= age <= elapsed + 2:
+                return observation
+    except (OSError, ValueError, RecursionError):
+        pass
+    return None
+
+
 def watch(group, targets, database):
     previous = None
     last_change = "—"
+    path = observation_path(database, group)
+    path.unlink(missing_ok=True)
+    key = observation_key(group, targets)
     while True:
         states, status = observe(targets, database)
         counts = counters(states)
+        now = datetime.now(timezone.utc)
+        if status == "available":
+            try:
+                save_observation(path, key, counts, now)
+            except OSError:
+                print(f"[{group}] 이전 관측 집계를 저장할 수 없습니다.", flush=True)
         if previous != (counts, status):
             previous = counts, status
-            last_change = datetime.now(timezone.utc).strftime("%H:%M:%S")
+            last_change = now.strftime("%H:%M:%S")
         print(f"{progress_line(group, counts, status)} · 마지막 집계 변경(UTC) {last_change}", flush=True)
         time.sleep(60)
 
 
 def finish(group, targets, database, output, exit_code, elapsed):
+    finished_at = datetime.now(timezone.utc)
     states, db_status = observe(targets, database)
     counts = counters(states)
     if not targets:
@@ -100,6 +160,11 @@ def finish(group, targets, database, output, exit_code, elapsed):
         batch_status = "error"
     summary = dict(schema=1, group=group, assigned=len(targets), **counts, retried=0,
                    elapsed_seconds=elapsed, batch_status=batch_status, database_status=db_status)
+    if db_status != "available" and targets:
+        observation = previous_observation(observation_path(database, group), observation_key(group, targets),
+                                           len(targets), elapsed, finished_at)
+        if observation is not None:
+            summary["last_observation"] = observation
     output.mkdir(parents=True, exist_ok=True)
     (output / f"screenshot_progress_{group}.json").write_text(json.dumps(summary), encoding="utf-8")
     with (output / f"missing_urls_{group}.txt").open("w", encoding="utf-8") as missing:
