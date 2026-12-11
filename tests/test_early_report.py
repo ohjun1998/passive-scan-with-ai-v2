@@ -12,6 +12,7 @@ from zipfile import ZipFile
 import yaml
 
 from early_report import build, extract_records
+from recovery_source import source_outputs
 from report_codec import unpack_document
 
 
@@ -42,6 +43,32 @@ class EarlyReportTests(unittest.TestCase):
         upload = next(step['with'] for step in steps if 'upload-artifact' in step.get('uses', ''))
         self.assertEqual(upload['path'].rsplit('/', 1)[-1], 'passive_recon_basic_secured.zip')
         self.assertNotIn('basic-report', jobs['excel-reporter']['needs'])
+
+    def test_recovery_uses_validated_original_run_and_scopes(self):
+        steps = yaml.safe_load((ROOT / '.github/workflows/recover-basic-report.yml').read_text())['jobs']['recover']['steps']
+        downloads = [s['with'] for s in steps if 'download-artifact' in s.get('uses', '')]
+        self.assertEqual({s['pattern'] for s in downloads}, {'node-results-*', 'httpx-results-*'})
+        self.assertTrue(all(s['run-id'] == '${{ steps.source.outputs.run_id }}' for s in downloads))
+        builder = next(s for s in steps if 'early_report.py' in s.get('run', ''))
+        self.assertIn('--archived-scope', builder['run'])
+        self.assertNotIn('TARGET_DOMAINS', builder['env'])
+        self.assertEqual(builder['env']['REPORT_SCREENSHOT_PHASE'], 'recovered')
+        env = dict(GITHUB_REF='refs/heads/main', GITHUB_EVENT_NAME='workflow_dispatch', SOURCE_RUN_ID='23',
+                   GITHUB_REPOSITORY='owner/proj', GITHUB_REPOSITORY_ID='42', GITHUB_RUN_ID='75')
+        workflow = dict(path='.github/workflows/passive_recon.yml', id=7)
+        repo = dict(id=42, full_name='owner/proj')
+        run = dict(workflow_id=7, path=workflow['path'], id=23, run_number=3, repository=repo, head_repository=repo,
+                   head_branch='main', head_sha='a'*40, event='workflow_dispatch', pull_requests=[], status='completed',
+                   conclusion='cancelled', created_at='2026-12-11T14:00:57Z')
+        def fetch(route):
+            return workflow if route.endswith('passive_recon.yml') else run
+        self.assertEqual(source_outputs(env, fetch)['run_id'], 23)
+        for invalid in ['3;ls', '023', '１２３', '../23']:
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                source_outputs({**env, 'SOURCE_RUN_ID': invalid}, fetch)
+        run['head_repository'] = dict(id=43, full_name='fork/proj')
+        with self.assertRaises(ValueError):
+            source_outputs(env, fetch)
 
     def test_flat_allowlist_rejects_indirection_and_ignores_private_members(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -101,6 +128,22 @@ class EarlyReportTests(unittest.TestCase):
                 self.assertIn('Waybackurls', row[4])
                 self.assertEqual(run['responseStatusCounts'], {'204': 1})
                 self.assertEqual(run['reportStage'], 'preliminary')
+                recovered = root / 'recovered.zip'
+                origin = dict(REPORT_SCREENSHOT_PHASE='recovered', REPORT_SOURCE_RUN_ID='123456',
+                              REPORT_SOURCE_RUN_NUMBER='3', REPORT_SOURCE_HEAD_SHA='a' * 40,
+                              REPORT_SOURCE_CREATED_AT='2026-12-11T14:00:57Z', REPORT_SOURCE_CONCLUSION='cancelled',
+                              GITHUB_RUN_NUMBER='1')
+                with patch.dict(os.environ, origin), patch('socket.socket.connect', side_effect=AssertionError):
+                    build(artifacts, recovered, 'unrelated.test', 'test-only', groups=1, archived_scope=True)
+                with ZipFile(recovered) as bundle:
+                    recovered_run, = unpack_document(bundle.read(bundle.namelist()[0], pwd=b'test-only').decode())['runs']
+                self.assertEqual(recovered_run['reportStage'], 'recovered')
+                self.assertEqual(recovered_run['runId'], 3)
+                self.assertEqual(recovered_run['generated'], origin['REPORT_SOURCE_CREATED_AT'])
+                self.assertEqual(recovered_run['recoverySource']['runId'], '123456')
+                self.assertEqual(recovered_run['recoverySource']['conclusion'], 'cancelled')
+                self.assertEqual(recovered_run['scope'], ['*.example.test'])
+                self.assertEqual(recovered_run['urls'][0][0], url)
                 (artifacts / 'node_results_00.tar.gz.gpg').unlink()
                 with self.assertRaises(subprocess.CalledProcessError):
                     build(artifacts, root / 'missing.zip', '*.example.test', 'test-only', groups=1)
