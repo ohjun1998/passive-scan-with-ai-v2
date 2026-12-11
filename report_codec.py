@@ -39,9 +39,44 @@ def map_strings(value, transform):
     return value
 
 
+def overview_details(run):
+    """Compact counts for the report home, so it never has to open packet traces or images."""
+    urls = run["urls"]
+    sources = {part.strip() for row in urls if len(row) > 4 and isinstance(row[4], str)
+               for part in row[4].split(",") if part.strip() not in ("", "-", "'-")}
+    details = {"sourceTypes": len(sources)}
+    if isinstance(run.get("scripts"), list):
+        details["scripts"] = len({v for v in run["scripts"] if isinstance(v, str) and v not in ("", "-", "'-")})
+    if isinstance(run.get("images"), list):
+        # Match the gallery's supported basename filter; filenames are not proof of capture success.
+        details["imageFiles"] = len({name for name in run["images"] if isinstance(name, str)
+                                     and not re.search(r"[/\\:\x00-\x1f]", name)
+                                     and re.search(r"\.(png|jpe?g|webp)$", name, re.I)})
+    if isinstance(run.get("secrets"), list):
+        details["secrets"] = len(run["secrets"])
+    if isinstance(run.get("riskGroups"), list) and type(run.get("riskSourceIndex")) is int:
+        details["rules"] = sum(not re.match(r"^검사 제외 규칙 일치(?:$|[ ·/])|^\[Warning\]", g["evidence"])
+                               for g in run["riskGroups"] if isinstance(g, dict) and isinstance(g.get("evidence"), str))
+    discovery = run.get("featureDiscovery")
+    if isinstance(discovery, dict) and isinstance(discovery.get("pages"), list):
+        pages = discovery["pages"]
+        if all(isinstance(p, dict) and isinstance(p.get("features"), list) for p in pages):
+            details.update(featurePages=len(pages), features=sum(len(p["features"]) for p in pages))
+    walks = run.get("featureWalks")
+    if not isinstance(walks, list) and isinstance(run.get("featureWalk"), dict):
+        walks = [run["featureWalk"]]
+    if walks and all(isinstance(w, dict) and isinstance(w.get("features"), list) for w in walks):
+        features = [feature for walk in walks for feature in walk["features"]]
+        if all(isinstance(f, dict) and isinstance(f.get("rows"), list) for f in features):
+            details["packets"] = sum(isinstance(row, dict) and row.get("state") == "response"
+                                     for feature in features for row in feature["rows"])
+    return details
+
+
 def summary(run):
     urls, reviews = run["urls"], run["reviews"]
     return {
+        "dashboardDetails": overview_details(run),
         "urlCount": len(urls), "assetCount": len(run["assets"]), "reviewCount": len(reviews),
         "reviewGroupCount": len(run.get("reviewGroups", run["groups"])),
         "changeCount": len(run["changes"]), "recentChanges": run["changes"][:6],
