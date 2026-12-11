@@ -1,6 +1,7 @@
 """Keep recorded screenshot destinations and bound the size of portable image data."""
 import base64
 import argparse
+from datetime import datetime
 import json
 from pathlib import Path, PureWindowsPath
 import re
@@ -16,9 +17,28 @@ MAX_MANIFEST_BYTES = 5 * 1024 * 1024
 
 
 CAPTURE_GROUPS = tuple(f"{i:02d}" for i in range(20))
-CAPTURE_COUNTS = ("assigned", "captured", "failed", "unconfirmed", "unrecorded", "retried", "elapsed_seconds")
+OBSERVATION_COUNTS = ("captured", "failed", "unconfirmed", "unrecorded")
+CAPTURE_COUNTS = ("assigned", *OBSERVATION_COUNTS, "retried", "elapsed_seconds")
 BATCH_STATES = ("completed", "timed_out", "error", "empty")
 DATABASE_STATES = ("available", "missing", "unavailable")
+
+
+def last_capture_observation(record, assigned):
+    """A timestamped earlier reading is distinct from the final database result."""
+    if not isinstance(record, dict):
+        return None
+    stamp = record.get("observed_at")
+    if not isinstance(stamp, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", stamp, re.ASCII):
+        return None
+    try:
+        datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        return None
+    if any(type(record.get(k)) is not int or not 0 <= record[k] <= assigned for k in OBSERVATION_COUNTS):
+        return None
+    if sum(record[k] for k in OBSERVATION_COUNTS) != assigned:
+        return None
+    return {key: record[key] for key in ("observed_at", *OBSERVATION_COUNTS)}
 
 
 def capture_group(record, group):
@@ -28,12 +48,17 @@ def capture_group(record, group):
         return None
     if not all(type(record.get(k)) is int and 0 <= record[k] <= 2 ** 53 - 1 for k in CAPTURE_COUNTS):
         return None
-    observed = sum(record[k] for k in ("captured", "failed", "unconfirmed", "unrecorded"))
+    observed = sum(record[k] for k in OBSERVATION_COUNTS)
     if (observed != record["assigned"]
             or record["batch_status"] == "empty" and record["assigned"] != 0
             or record["database_status"] != "available" and record["unrecorded"] != record["assigned"]):
         return None
-    return {key: record[key] for key in ("group", *CAPTURE_COUNTS, "batch_status", "database_status")}
+    clean = {key: record[key] for key in ("group", *CAPTURE_COUNTS, "batch_status", "database_status")}
+    if record["database_status"] != "available" and record["assigned"]:
+        observation = last_capture_observation(record.get("last_observation"), record["assigned"])
+        if observation is not None:
+            clean["last_observation"] = observation
+    return clean
 
 
 def recorded_capture_progress(progress):

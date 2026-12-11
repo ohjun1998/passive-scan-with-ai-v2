@@ -15,7 +15,8 @@ from zipfile import ZipFile
 WORKFLOW = ".github/workflows/passive_recon.yml"
 ARTIFACT = "passive-recon-master-report-secured"
 INNER_ZIP = "passive_recon_report_secured.zip"
-MAX_ARCHIVE = 1024 * 1024 * 1024
+MAX_SOURCE_ARCHIVE = 2 * 1024 * 1024 * 1024
+MAX_OUTPUT_ARCHIVE = 1024 * 1024 * 1024
 MAX_HTML = 256 * 1024 * 1024
 MAX_OUTPUT_HTML = 512 * 1024 * 1024
 MAX_MEMBERS = 20_000
@@ -64,7 +65,7 @@ def trusted_artifact(repo, repository_id, run_id, current_run_id, get=github_jso
     origin = artifact.get("workflow_run", {})
     if (artifact.get("name") != ARTIFACT or artifact.get("expired") is not False
             or type(artifact.get("id")) is not int or artifact["id"] <= 0
-            or type(artifact.get("size_in_bytes")) is not int or not 0 < artifact["size_in_bytes"] <= MAX_ARCHIVE
+            or type(artifact.get("size_in_bytes")) is not int or not 0 < artifact["size_in_bytes"] <= MAX_SOURCE_ARCHIVE
             or origin.get("id") != run_id or origin.get("repository_id") != repository_id
             or origin.get("head_repository_id") != repository_id or origin.get("head_branch") != "main"
             or origin.get("head_sha") != run["head_sha"]):
@@ -92,7 +93,7 @@ def select_html(archive, stage, password, *, wrapped=True):
     """Read only one supported HTML member, optionally through the Actions ZIP wrapper."""
     from local_run import REPORT_NAME
 
-    if archive.is_symlink() or not archive.is_file() or not 0 < archive.stat().st_size <= MAX_ARCHIVE:
+    if archive.is_symlink() or not archive.is_file() or not 0 < archive.stat().st_size <= MAX_SOURCE_ARCHIVE:
         raise ValueError("Unsupported archive")
     with ZipFile(archive) as bundle:
         members = bundle.infolist()
@@ -105,7 +106,7 @@ def select_html(archive, stage, password, *, wrapped=True):
             if not wrapped or len(inner) != 1:
                 raise ValueError("Supported HTML report unavailable")
             nested = stage / "source.zip"
-            copy_member(bundle, inner[0], nested, MAX_ARCHIVE)
+            copy_member(bundle, inner[0], nested, MAX_SOURCE_ARCHIVE)
             return select_html(nested, stage, password, wrapped=False)
         selected = max(reports, key=lambda member: member.filename)
         if sum(member.filename == selected.filename for member in members) != 1 or not selected.flag_bits & 1:
@@ -138,7 +139,7 @@ def refresh(archive, output, password):
         # all subprocess diagnostics: they may contain report data or the password.
         subprocess.run(["zip", "-q", "-P", password, str(encrypted.resolve()), source.name],
                        cwd=packaged, check=True, timeout=120, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if not 0 < encrypted.stat().st_size <= MAX_ARCHIVE:
+        if not 0 < encrypted.stat().st_size <= MAX_OUTPUT_ARCHIVE:
             raise ValueError("Encrypted output limit exceeded")
         with ZipFile(encrypted) as bundle:
             members = bundle.infolist()
