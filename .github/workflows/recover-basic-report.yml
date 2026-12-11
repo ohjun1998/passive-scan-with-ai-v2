@@ -1,0 +1,81 @@
+name: Recover Saved Basic Report
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: '종료된 Passive Scan full 실행의 숫자 run ID · 저장된 URL·HTTP 기록 복구'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  recover:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: 원본 실행 검증
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.run_id }}
+        run: python recovery_source.py
+      - name: 원본 실행의 암호화 URL 기록 다운로드
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.source.outputs.run_id }}
+          pattern: node-results-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/recovery-input
+      - name: 원본 실행의 암호화 HTTP 기록 다운로드
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.source.outputs.run_id }}
+          pattern: httpx-results-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/recovery-input
+      - name: 보고서 라이브러리 설치
+        run: python -m pip install -r requirements-local.txt
+      - name: 저장된 범위와 기록으로 오프라인 HTML 복구
+        env:
+          REPORT_PASSWORD: ${{ secrets.ACTIONS_CRYPTO_PASSWORD }}
+          REPORT_SCREENSHOT_PHASE: recovered
+          REPORT_SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+          REPORT_SOURCE_RUN_NUMBER: ${{ steps.source.outputs.run_number }}
+          REPORT_SOURCE_CREATED_AT: ${{ steps.source.outputs.created_at }}
+          REPORT_SOURCE_CONCLUSION: ${{ steps.source.outputs.conclusion }}
+          REPORT_SOURCE_HEAD_SHA: ${{ steps.source.outputs.head_sha }}
+        run: python early_report.py --archived-scope "$RUNNER_TEMP/recovery-input" "$RUNNER_TEMP/recovery-output/passive_recon_basic_secured.zip"
+      - name: 복구한 암호화 기본 보고서 업로드
+        id: recovered
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: passive-recon-recovered-basic-${{ steps.source.outputs.run_id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/recovery-output/passive_recon_basic_secured.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: 원본 실행 및 복구 보고서 링크 기록
+        env:
+          SOURCE_ID: ${{ steps.source.outputs.run_id }}
+          SOURCE_NUMBER: ${{ steps.source.outputs.run_number }}
+          SOURCE_TIME: ${{ steps.source.outputs.created_at }}
+          RESULT: ${{ steps.source.outputs.conclusion }}
+          REPORT_URL: ${{ steps.recovered.outputs.artifact-url }}
+        run: |
+          printf '[원본 실행 #%s](%s/%s/actions/runs/%s) · %s · %s\n\n[복구한 기본 보고서 다운로드](%s)\n\n내부 ZIP은 원본 보고서 암호로 여세요.\n' \
+            "$SOURCE_NUMBER" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$SOURCE_ID" "$SOURCE_TIME" "$RESULT" "$REPORT_URL" >> "$GITHUB_STEP_SUMMARY"

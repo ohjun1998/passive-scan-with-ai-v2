@@ -32,7 +32,7 @@ def github_json(route):
     return json.loads(result.stdout)
 
 
-def trusted_artifact(repo, repository_id, run_id, current_run_id, get=github_json):
+def trusted_run(repo, repository_id, run_id, current_run_id, get=github_json, *, conclusions=("success", "failure")):
     """Accept only this repository's completed, manually dispatched main recon run."""
     if (not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo)
             or any(part in (".", "..") for part in repo.split("/"))
@@ -44,12 +44,17 @@ def trusted_artifact(repo, repository_id, run_id, current_run_id, get=github_jso
             or run.get("id") != run_id or run.get("workflow_id") != workflow["id"]
             or run.get("path") != WORKFLOW or run.get("head_branch") != "main"
             or run.get("event") != "workflow_dispatch" or run.get("pull_requests") != []
-            or run.get("status") != "completed" or run.get("conclusion") not in ("success", "failure")
+            or run.get("status") != "completed" or run.get("conclusion") not in conclusions
             or not re.fullmatch(r"[0-9a-f]{40}", run.get("head_sha", ""))
             or any(run.get(key, {}).get("id") != repository_id
                    or run.get(key, {}).get("full_name", "").casefold() != repo.casefold()
                    for key in ("repository", "head_repository"))):
         raise ValueError("Untrusted source run")
+    return run
+
+
+def trusted_artifact(repo, repository_id, run_id, current_run_id, get=github_json):
+    run = trusted_run(repo, repository_id, run_id, current_run_id, get)
     response = get(f"repos/{repo}/actions/runs/{run_id}/artifacts?name={ARTIFACT}&per_page=2")
     selected = response.get("artifacts")
     if (type(response.get("total_count")) is not int or response["total_count"] != 1
