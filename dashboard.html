@@ -108,6 +108,10 @@ tbody tr[data-id]:hover{background:var(--accent-bg)}
 .pager{display:flex;align-items:center;gap:6px}
 .pager button{padding:6px 9px;border-radius:7px;border:1px solid var(--line);background:var(--panel-solid);font-size:11px}
 .pager button:disabled{opacity:.4;cursor:default}
+.table-pagination,.table-pagination .pager{flex-wrap:wrap}
+.page-jump{display:flex;align-items:center;gap:6px;margin:0}
+.page-jump input{width:5.5em;min-width:0;padding:6px 7px;border:1px solid var(--line);border-radius:7px;background:var(--panel-solid);color:var(--text);font:inherit}
+.page-jump input:disabled{opacity:.5}
 .muted{color:var(--muted)}
 .empty{padding:30px 12px;text-align:center;color:var(--muted);font-size:13px}
 .gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:17px}
@@ -876,7 +880,7 @@ let current = 0, view = 'dashboard', page = 1, query = '', filter = '', descendi
 let extraIndex = 0, savedFocus = null, table = null;
 let reviewScope='active', assetType='', assetExtension='', assetHost='', urlEvidenceFilter='', urlFunction='';
 let tableSearchTimer=0, sortedTable=null, matchedTable=null, urlIndex=null, urlCandidates=null, urlItems=null, jsInventory=null;
-let urlFacets=null, fileFacets=null;
+let urlFacets=null, fileFacets=null, urlSource='';
 const viewState = new Map();
 const selected = new Set();
 let run, changes, reviews;
@@ -1924,6 +1928,61 @@ function urlFileFacets() {
   return fileFacets={groups,extensions,files,extensionless};
 }
 function urlColumns(row) {return [...Array.from({length:9},(_,i)=>row[i]??''),urlEvidence(row[2])];}
+const sourceIndexes=new WeakMap();
+function indexUrlSources(rows) {
+  if(sourceIndexes.has(rows)) return sourceIndexes.get(rows);
+  const byCell=new Map(), counts=new Map();
+  let missing=0, multiple=0;
+  for(const row of rows) {
+    const cell=row[4];
+    let sources=byCell.get(cell);
+    if(!sources) {
+      const values=typeof cell==='string'?cell.split(',').map(value=>value.trim())
+        .filter(value=>value && value!=='-' && value!=="'-"):[];
+      sources=new Set(values);
+      byCell.set(cell,sources);
+    }
+    if(sources.size===0) missing++;
+    if(sources.size>=2) multiple++;
+    for(const name of sources) {
+      const entry=counts.get(name)||{total:0,only:0};
+      entry.total++;
+      if(sources.size===1) entry.only++;
+      counts.set(name,entry);
+    }
+  }
+  const result={byCell,counts,missing,multiple,total:rows.length};
+  sourceIndexes.set(rows,result);
+  return result;
+}
+function sourceSummary(index) {
+  if(!index.total) return '';
+  const fmt=value=>value.toLocaleString('ko-KR');
+  const rows=[...index.counts].sort((a,b)=>b[1].total-a[1].total||collator.compare(a[0],b[0]));
+  return '<details class="panel panel-pad"><summary>수집 출처 비교</summary><p>선택한 파일 유형의 전체 URL '+
+    fmt(index.total)+'건 중 출처 2개 이상 '+fmt(index.multiple)+'건 · 출처 미기록 '+fmt(index.missing)+'건</p>'+
+    (rows.length?'<div class="table-wrap"><table class="v-table"><thead><tr><th>수집 출처</th><th>기록된 URL</th>'+
+      '<th>단독 출처</th><th>다른 출처에도 기록</th></tr></thead><tbody>'+
+      rows.map(([name,entry])=>'<tr><th scope="row">'+escape(name)+'</th><td>'+fmt(entry.total)+'</td><td>'+
+        fmt(entry.only)+'</td><td>'+fmt(entry.total-entry.only)+'</td></tr>').join('')+'</tbody></table></div>':'')+'</details>';
+}
+function matchesUrlSource(sources,selected) {
+  if(selected==='multiple') return sources.size>=2;
+  if(selected==='missing') return sources.size===0;
+  return sources.has(selected.slice(5));
+}
+function urlSourcePicker(index,option) {
+  const choices=new Map();
+  if(index.multiple) choices.set('multiple','출처 2개 이상');
+  if(index.missing) choices.set('missing','출처 미기록');
+  for(const source of [...index.counts.keys()].sort(collator.compare)) choices.set('name:'+source,source);
+  if(urlSource && !choices.has(urlSource)) {
+    const label=urlSource==='multiple'?'출처 2개 이상':urlSource==='missing'?'출처 미기록':urlSource.slice(5);
+    choices.set(urlSource,label+' (현재 유형에 없음)');
+  }
+  return '<select class="select" id="urlSource" aria-label="수집 출처">'+option('','전체 출처',urlSource)+
+    [...choices].map(([value,label])=>option(value,label,urlSource)).join('')+'</select>';
+}
 function assetTable() {
   let rows=run.urls;
   if(assetType) {
@@ -1932,7 +1991,7 @@ function assetTable() {
       assetType==='custom-extension'?(assetExtension?extensions.get(assetExtension)||[]:rows):
       (assetType.startsWith('ext:')?extensions.get(assetType.slice(4)):groups.get(assetType))||[];
   }
-  return {headers:urlHeaders,rows,filter:2};
+  return {headers:urlHeaders,rows,filter:2,sourceIndex:indexUrlSources(rows)};
 }
 function scopeTable() {
   return run.extra.find(t=>t.title==='Summary Dashboard') ||
@@ -1984,13 +2043,14 @@ function toolbar() {
   const option=(value,label,current)=>'<option value="'+escape(value)+'"'+(value===current?' selected':'')+'>'+escape(label)+'</option>';
   const scopes=[['active','판정·배정·메모 있음'],['all','전체 검토 기록'],['assigned','담당자 배정'],...Object.entries(labels)];
   return '<div class="toolbar"><label class="search">'+icon('search')+'<input id="search" type="search" aria-label="목록 검색" placeholder="목록 검색" value="'+escape(query)+'"></label>'+
-    (facets?assetTypePicker(option):'')+
+    (facets?assetTypePicker(option)+urlSourcePicker(table.sourceIndex,option):'')+
     (facets?'<select class="select" id="urlFunction" aria-label="기능">'+option('','전체 기능',urlFunction)+
       facets.functions.map(value=>option(value,urlFunctionLabel(value),urlFunction)).join('')+'</select>':'')+
     (view==='ai'?'<select class="select" id="reviewScope" aria-label="담당자 검토 범위">'+scopes.map(([v,l])=>option(v,l,reviewScope)).join('')+'</select>':'')+
     (values.length?'<select class="select" id="filter" aria-label="'+(view==='urls'?'HTTP 상태':'목록 필터')+'">'+option('',view==='urls'?'전체 상태':'전체',filter)+
       (view==='urls'&&values.some(v=>!v)?option('상태 없음','상태 없음',filter):'')+values.filter(Boolean).map(v=>option(v,v,filter)).join('')+'</select>':'')+
-    '<button id="sort" class="select">'+(descending?'이름순 ↓':'이름순 ↑')+'</button></div>'+
+    '<button id="sort" class="select">'+(descending?'이름순 ↓':'이름순 ↑')+'</button>'+
+    (view==='urls'?'<button id="downloadFilteredUrls" class="select" title="필터에 맞는 모든 페이지의 호스트·HTTP 상태별 URL 수를 저장합니다.">호스트·상태 요약 CSV</button>':'')+'</div>'+
     (facets&&assetType==='custom-extension'?assetExtensionForm():'')+
     (view==='urls'&&(assetHost||urlEvidenceFilter)?'<p class="url-host-filter">'+escape([assetHost,coverageLabelsFor()[urlEvidenceFilter]].filter(Boolean).join(' · '))+' <button class="link-btn" id="clearUrlContext">조건 해제</button></p>':'');
 }
@@ -2012,29 +2072,62 @@ function assetExtensionForm() {
     (assetExtension?escape('.'+assetExtension):'')+'" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16"></label>'+
     '<button class="select" type="submit">적용</button><span class="asset-extension-feedback" id="assetExtensionFeedback" role="status"></span></form>';
 }
-function drawRows() {
+function matchingTableRowIds() {
   const key = query.trim().toLowerCase();
   if(sortedTable?.table!==table) {
     const ids=table.rows.map((_,i)=>i);
     ids.sort((a,b)=>collator.compare(table.rows[a][0],table.rows[b][0])||a-b);
     sortedTable={table,ids};matchedTable=null;
   }
-  const matchKey=JSON.stringify([key,filter,assetHost,urlEvidenceFilter,urlFunction]);
+  const matchKey=JSON.stringify([key,filter,assetHost,urlEvidenceFilter,urlFunction,urlSource]);
   if(matchedTable?.key!==matchKey) {
     const ids=sortedTable.ids.filter(id=>{
       const row=table.rows[id];
       return (!filter||(row[table.filter]||(view==='urls'?'상태 없음':''))===filter) &&
         (view!=='urls'||((!assetHost||row[1]===assetHost) &&
           (!urlEvidenceFilter||urlEvidenceKey(row[2])===urlEvidenceFilter) &&
+          (!urlSource||matchesUrlSource(table.sourceIndex.byCell.get(row[4]),urlSource)) &&
           (!urlFunction||row[3]===urlFunction))) &&
         (!key||(view==='urls'?urlColumns(row):row).some(cell=>String(cell).toLowerCase().includes(key)));
     });
     matchedTable={key:matchKey,ids};
   }
-  const matches=matchedTable.ids;
-  const pages = Math.max(1,Math.ceil(matches.length/pageSize));
-  page=Math.min(pages,Math.max(1,page));
-  const start=(page-1)*pageSize,end=page*pageSize;
+  return matchedTable.ids;
+}
+function tablePage(total,requested) {
+  const pages=Math.max(1,Math.ceil(total/pageSize));
+  const current=Math.min(pages,Math.max(1,Number.isSafeInteger(requested)?requested:1));
+  const start=(current-1)*pageSize,end=Math.min(current*pageSize,total);
+  return {total,page:current,pages,start,end};
+}
+function tablePagination(state) {
+  const {total,page:current,pages,start,end}=state, fmt=value=>value.toLocaleString('ko-KR');
+  const range=total?fmt(start+1)+'–'+fmt(end)+'번째':'표시 0건';
+  const first=current===1, last=current===pages, single=pages===1;
+  return '<div class="table-footer table-pagination"><span id="pageRange" role="status" aria-live="polite" aria-atomic="true">전체 '+
+    fmt(total)+'건 · '+range+' · '+fmt(current)+'/'+fmt(pages)+' 페이지</span><nav class="pager" aria-label="목록 페이지">'+
+    '<button type="button" id="firstPage" aria-label="첫 페이지" '+(first?'disabled':'')+'>처음</button>'+
+    '<button type="button" id="prev" aria-label="이전 페이지" '+(first?'disabled':'')+'>이전</button>'+
+    '<form class="page-jump" id="pageJumpForm"><label for="pageJump">페이지</label><input id="pageJump" type="number" inputmode="numeric" min="1" max="'+
+    pages+'" step="1" required value="'+current+'" aria-describedby="pageRange" '+(single?'disabled':'')+'>'+
+    '<button type="submit" '+(single?'disabled':'')+'>이동</button></form>'+
+    '<button type="button" id="next" aria-label="다음 페이지" '+(last?'disabled':'')+'>다음</button>'+
+    '<button type="button" id="lastPage" aria-label="마지막 페이지" '+(last?'disabled':'')+'>마지막</button></nav></div>';
+}
+function changeTablePage(requested,focusId='pageJump') {
+  if(!Number.isSafeInteger(requested)||requested<1) return false;
+  clearTimeout(tableSearchTimer);
+  page=requested;drawRows();
+  const control=$(focusId);
+  (control&&!control.disabled?control:$('pageJump'))?.focus({preventScroll:true});
+  return true;
+}
+function drawRows() {
+  const matches=matchingTableRowIds();
+  if(view==='urls') $('downloadFilteredUrls').disabled=matches.length===0;
+  const pagination=tablePage(matches.length,page);
+  page=pagination.page;
+  const {start,end}=pagination;
   const visible=(descending?matches.slice(Math.max(0,matches.length-end),matches.length-start).reverse():matches.slice(start,end));
   const assetRows=view==='urls';
   $('rows').innerHTML='<div class="table-wrap"><table><thead><tr>'+(view==='ai'?'<th>인계</th>':'')+
@@ -2049,7 +2142,7 @@ function drawRows() {
     }).join('')+
     (!visible.length?'<tr><td colspan="'+(table.headers.length+(view==='ai'||assetRows?1:0))+'" class="empty">'+
       (view==='ai'&&reviewScope==='active'?'담당자 배정·판정·메모가 있는 기록이 없습니다. 전체 검토 기록을 선택하면 모든 URL을 볼 수 있습니다.':'표시할 항목이 없습니다.')+'</td></tr>':'')+
-    '</tbody></table></div><div class="table-footer"><span>'+matches.length.toLocaleString()+'건 · '+page+'/'+pages+' 페이지</span><div class="pager"><button id="prev" '+(page===1?'disabled':'')+'>이전</button><button id="next" '+(page===pages?'disabled':'')+'>다음</button></div></div>';
+    '</tbody></table></div>'+tablePagination(pagination);
 }
 function reviewObservation(item) {
   if(run.historyComparison?.state==='compared'){
@@ -2178,6 +2271,7 @@ function render() {
     if(view==='changes') body+='<p class="recon-note">'+escape(historyDescription(run.historyComparison))+'</p>';
     if(view==='runs') body+='<div class="report-actions">'+(reports.length>1?runPicker():'<span>보고서 1개 · '+escape(dateLabel(run))+'</span>')+'</div>'+
       (!run.archiveRecon?executionSummaryCard(run)+requestLoadPanel(run.requestLoad):'');
+    if(view==='urls') body+=sourceSummary(table.sourceIndex);
     if(view==='scope') body+='<p class="recon-note">등록 범위 '+run.scope.length.toLocaleString('ko-KR')+'개 · 발견된 호스트 수와 구분합니다.</p>'+
       '<div class="report-actions"><button id="downloadScope" class="select">대상별 통계 CSV</button><button id="downloadRaw" class="select">원본 표 JSON</button></div>';
     if(view==='risk'&&table.rows.length) body+=candidateAiPanel(table.groupIndex);
@@ -2226,6 +2320,7 @@ function go(key, patch=null, remember=true) {
     if('assetHost' in patch) assetHost=patch.assetHost;
     if('urlEvidenceFilter' in patch) urlEvidenceFilter=patch.urlEvidenceFilter;
     if('urlFunction' in patch) urlFunction=patch.urlFunction;
+    if('urlSource' in patch) urlSource=patch.urlSource;
     if('filter' in patch) filter=patch.filter;
     if('query' in patch) query=patch.query;
     page=1;
@@ -2235,7 +2330,7 @@ function go(key, patch=null, remember=true) {
 function chooseRun(i, destination=view) {
   if(!Number.isInteger(i)||!reports[i]) return;
   current=i;selected.clear();extraIndex=0;viewState.clear();
-  reviewScope='active';assetType='';assetExtension='';assetHost='';urlEvidenceFilter='';urlFunction='';
+  reviewScope='active';assetType='';assetExtension='';assetHost='';urlEvidenceFilter='';urlFunction='';urlSource='';
   indexRun();go(destination,null,false);
 }
 let detailBack=null;
@@ -2428,12 +2523,7 @@ function candidateRawCSV(){
   const source=run.extra?.[run.riskSourceIndex];
   if(!source)return '';
   const ids=[...new Set(candidateGroupIndices().flatMap(id=>run.riskGroups[id].rows))].sort((a,b)=>a-b);
-  const cell=value=>{
-    let text=String(value??'');
-    if(/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(text))text="'"+text;
-    return '"'+text.replace(/"/g,'""')+'"';
-  };
-  return '\uFEFF'+[source.headers,...ids.map(id=>source.rows[id])].map(row=>row.map(cell).join(',')).join('\r\n');
+  return reportCSV([source.headers,...ids.map(id=>source.rows[id])]);
 }
 function memberURLDetail(url){
   return url?'<button type="button" class="link-btn" data-url-detail="'+escape(url)+'">URL 상세</button>':'';
@@ -2497,6 +2587,7 @@ document.addEventListener('change',e=>{
     clearTimeout(tableSearchTimer);assetType=e.target.value;page=1;render();
     $(assetType==='custom-extension'?'assetExtension':'assetType').focus();
   }
+  if(e.target.id==='urlSource'){urlSource=e.target.value;page=1;drawRows();}
   if(e.target.id==='urlFunction'){urlFunction=e.target.value;page=1;drawRows();}
   if(e.target.id==='reviewScope'){reviewScope=e.target.value;page=1;selected.clear();render();$('reviewScope').focus();}
   if(e.target.id==='extra'){extraIndex=Number(e.target.value);go('extra');}
@@ -2512,6 +2603,13 @@ document.addEventListener('input',e=>{
   tableSearchTimer=setTimeout(drawRows,100);
 });
 document.addEventListener('submit',e=>{
+  if(e.target.id!=='pageJumpForm') return;
+  e.preventDefault();
+  const input=$('pageJump');
+  if(!input.checkValidity()){input.reportValidity();return;}
+  changeTablePage(input.valueAsNumber);
+});
+document.addEventListener('submit',e=>{
   if(e.target.id!=='assetExtensionForm') return;
   e.preventDefault();
   const input=$('assetExtension'), feedback=$('assetExtensionFeedback');
@@ -2521,9 +2619,9 @@ document.addEventListener('submit',e=>{
     return;
   }
   clearTimeout(tableSearchTimer);
-  assetExtension=ext;page=1;table=assetTable();drawRows();
-  input.value=ext?'.'+ext:'';
-  feedback.textContent=ext?(table.rows.length?'확장자 적용: .'+ext:'이 확장자의 URL이 없습니다.'):'확장자 조건을 해제했습니다.';
+  assetExtension=ext;page=1;render();
+  $('assetExtension').focus();
+  $('assetExtensionFeedback').textContent=ext?(table.rows.length?'확장자 적용: .'+ext:'이 확장자의 URL이 없습니다.'):'확장자 조건을 해제했습니다.';
 });
 function downloadReportData(name,text,type) {
   const url=URL.createObjectURL(new Blob([text],{type}));
@@ -2532,14 +2630,34 @@ function downloadReportData(name,text,type) {
   document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
-function scopeCSV() {
-  const {headers,rows}=scopeTable();
+function reportCSV(rows) {
   const format=value=>{
     let text=String(value??'');
     if(/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(text)) text="'"+text;
     return '"'+text.replace(/"/g,'""')+'"';
   };
-  return '\uFEFF'+[headers,...rows].map(row=>row.map(format).join(',')).join('\r\n');
+  return '\uFEFF'+rows.map(row=>row.map(format).join(',')).join('\r\n');
+}
+function scopeCSV() {
+  const {headers,rows}=scopeTable();
+  return reportCSV([headers,...rows]);
+}
+function filteredUrlSummaryCSV(rows, ids) {
+  const groups=new Map();
+  for(const id of ids) {
+    const row=rows[id];
+    let host='호스트 미확인';
+    try {
+      const parsed=new URL(row[0]);
+      if(['https:','http:'].includes(parsed.protocol)&&parsed.hostname) host=parsed.hostname;
+    } catch {}
+    const status=/^[1-5][0-9]{2}$/.test(row[2])?String(row[2]):urlEvidence(row[2])||coverageLabels.unknown;
+    const key=JSON.stringify([host,status]);
+    if(!groups.has(key)) groups.set(key,[host,status,0]);
+    groups.get(key)[2]++;
+  }
+  const summary=[...groups.values()].sort((a,b)=>collator.compare(a[0],b[0])||collator.compare(a[1],b[1]));
+  return reportCSV([['호스트','HTTP 상태 또는 확인 근거','URL 수'],...summary]);
 }
 async function copyReportUrl(url) {
   const state=$('copyStatus');
@@ -2560,9 +2678,9 @@ document.addEventListener('click',e=>{
   const target=e.target.closest('button,[data-row],[data-change],input,#detailOverlay');
   if(!target || target.matches('input'))return;
   if(target.dataset.publicTable!==undefined){extraIndex=Number(target.dataset.publicTable);go("extra");return;}
-  if(target.dataset.urlStatus!==undefined){go('urls',{filter:target.dataset.urlStatus,assetType:'',assetHost:'',urlEvidenceFilter:'',urlFunction:'',query:''});return;}
-  if(target.dataset.urlEvidence!==undefined){go('urls',{filter:'',assetType:'',assetHost:'',urlEvidenceFilter:target.dataset.urlEvidence,urlFunction:'',query:''});return;}
-  if(target.dataset.hostUrls!==undefined){go('urls',{filter:'',assetHost:target.dataset.hostUrls,assetType:'',urlEvidenceFilter:'',urlFunction:'',query:''});return;}
+  if(target.dataset.urlStatus!==undefined){go('urls',{filter:target.dataset.urlStatus,assetType:'',assetHost:'',urlEvidenceFilter:'',urlFunction:'',urlSource:'',query:''});return;}
+  if(target.dataset.urlEvidence!==undefined){go('urls',{filter:'',assetType:'',assetHost:'',urlEvidenceFilter:target.dataset.urlEvidence,urlFunction:'',urlSource:'',query:''});return;}
+  if(target.dataset.hostUrls!==undefined){go('urls',{filter:'',assetHost:target.dataset.hostUrls,assetType:'',urlEvidenceFilter:'',urlFunction:'',urlSource:'',query:''});return;}
   if(target.dataset.urlDetail!==undefined){openUrlDetail(target.dataset.urlDetail,target);return;}
   if(target.dataset.copyUrl!==undefined){copyReportUrl(target.dataset.copyUrl);return;}
   if(target.dataset.view){go(target.dataset.view);return;}
@@ -2584,12 +2702,19 @@ document.addEventListener('click',e=>{
     }
     case 'clearUrlContext':assetHost='';urlEvidenceFilter='';page=1;render();$('search').focus();break;
     case 'downloadCandidates':downloadReportData(view==='exclusions'?'검사_제외.csv':'규칙_일치.csv',candidateRawCSV(),'text/csv;charset=utf-8');break;
+    case 'downloadFilteredUrls': {
+      const ids=matchingTableRowIds();
+      if(ids.length) downloadReportData('URL_호스트_상태_요약.csv',filteredUrlSummaryCSV(table.rows,ids),'text/csv;charset=utf-8');
+      break;
+    }
     case 'downloadScope':downloadReportData('대상별_통계.csv',scopeCSV(),'text/csv;charset=utf-8');break;
     case 'downloadRaw':downloadReportData('보고서_원본_표.json',JSON.stringify(run.extra,null,2),'application/json');break;
     case 'detailOverlay':if(backdropPress && e.target===target)closeDetail();break;
     case 'sort':descending=!descending;page=1;target.textContent=descending?'이름순 ↓':'이름순 ↑';drawRows();break;
-    case 'prev':page--;drawRows();break;
-    case 'next':page++;drawRows();break;
+    case 'firstPage':changeTablePage(1,'firstPage');break;
+    case 'prev':changeTablePage(page-1,'prev');break;
+    case 'next':changeTablePage(page+1,'next');break;
+    case 'lastPage':changeTablePage(Number($('pageJump').max),'lastPage');break;
   }
 });
 document.addEventListener('keydown',e=>{
