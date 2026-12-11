@@ -79,3 +79,15 @@ jobs:
         run: |
           printf '[원본 실행 #%s](%s/%s/actions/runs/%s) · %s · %s\n\n[복구한 기본 보고서 다운로드](%s)\n\n내부 ZIP은 원본 보고서 암호로 여세요.\n' \
             "$SOURCE_NUMBER" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$SOURCE_ID" "$SOURCE_TIME" "$RESULT" "$REPORT_URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: 복구한 기본 HTML을 원본 실행의 보고서로 보관
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          REPORT_ARCHIVE_TOKEN: ${{ secrets.REPORT_ARCHIVE_TOKEN }}
+          REPORT_PASSWORD: ${{ secrets.ACTIONS_CRYPTO_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+          REPORT_ARCHIVE_RECOVERED: 'true'
+        run: >-
+          python publish_report.py --encrypted
+          "$RUNNER_TEMP/recovery-output/passive_recon_basic_secured.zip"

@@ -103,6 +103,18 @@ jobs:
           "$RUNNER_TEMP/passive-report-refresh-input/passive_recon_report_secured.zip"
           "$RUNNER_TEMP/passive-report-checkpoints"
 
+      - name: 갱신한 HTML을 원본 실행의 보고서로 보관
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          REPORT_ARCHIVE_TOKEN: ${{ secrets.REPORT_ARCHIVE_TOKEN }}
+          REPORT_PASSWORD: ${{ secrets.ACTIONS_CRYPTO_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+        run: >-
+          python publish_report.py --encrypted
+          "$RUNNER_TEMP/passive-report-refresh-output/passive_recon_report_refreshed_secured.zip"
+
       - name: Remove temporary report files
         if: always()
         run: rm -rf -- "$RUNNER_TEMP/passive-report-refresh-input" "$RUNNER_TEMP/passive-report-refresh-output" "$RUNNER_TEMP/passive-report-checkpoints"
