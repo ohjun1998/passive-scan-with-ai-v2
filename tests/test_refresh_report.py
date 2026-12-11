@@ -263,8 +263,9 @@ class RefreshWorkflowTests(unittest.TestCase):
         checkout = next(step for step in steps if step.get("uses", "").startswith("actions/checkout@"))
         self.assertFalse(checkout["with"]["persist-credentials"])
         secret_steps = [step for step in steps if "ACTIONS_CRYPTO_PASSWORD" in str(step)]
-        self.assertEqual(len(secret_steps), 2)
+        self.assertEqual(len(secret_steps), 3)
         self.assertIn("refresh_report.py refresh", secret_steps[0]["run"])
+        self.assertIn("publish_report.py --encrypted", secret_steps[2]["run"])
         verify = secret_steps[1]
         self.assertEqual(verify["if"], "inputs.verify_checkpoints")
         self.assertIn("verify_capture_checkpoints.py", verify["run"])
