@@ -180,3 +180,17 @@ const compareSummary=()=>'비교할 이전 실행이 없습니다.';
         self.assertIn('Source 3',public)
         self.assertNotIn('Source 4',public)
         self.assertIn('data-show-statistics',public)
+
+
+class ChatLaunchVisibilityTests(unittest.TestCase):
+    """The floating launcher must appear whenever the report-chat token exists.
+
+    PR #9 changed controls() to hide the launcher until connected, but the
+    status request only runs from the launcher's own click handler, so the
+    button could never become visible on a freshly served report.
+    """
+
+    def test_launcher_shows_when_token_available_not_only_when_connected(self):
+        html = TEMPLATE.read_text(encoding="utf-8")
+        self.assertIn("open.hidden=!available;", html)
+        self.assertNotIn("open.hidden=!connected;", html)

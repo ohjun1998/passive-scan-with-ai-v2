@@ -3833,12 +3833,12 @@ $('closeDetail').innerHTML=icon('close');
   window.reportChatLocal=localModel;
   const available=typeof token==='string'&&/^[A-Za-z0-9_-]{32,128}$/.test(token);
   let connected=false, busy=false, pending=false, poll;
-  open.hidden=true;
+  open.hidden=!available;
 
   $('reportChatClose').innerHTML=icon('close');
   $('reportChatClose').addEventListener('click',()=>panel.close());
   function controls(){
-    open.hidden=!connected;
+    open.hidden=!available;
     signIn.hidden=!available||connected;
     signIn.disabled=busy||pending;
     signOut.hidden=!available||!connected;
