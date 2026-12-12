@@ -143,6 +143,52 @@ class TierRoutingTests(unittest.TestCase):
             local.answer_local(self.runs, "전체 URL 수", 5)
 
 
+class RiskCandidateTests(unittest.TestCase):
+    def setUp(self):
+        run = fixture_runs()[0]
+        run["urls"] = run["urls"] + [
+            ["https://a.example.com/login?redirect=http://evil.example", "a.example.com", "200", "Path", "gau", "", "", "", ""],
+            ["https://b.example.com/.env", "b.example.com", "403", "Path", "gau", "", "", "", ""],
+        ]
+        self.runs = [run]
+
+    def test_risk_question_lists_candidates(self):
+        with mock.patch.object(local, "call_model", return_value="후보 목록") as model:
+            answer, sources = local.answer_local(self.runs, "취약점 찾아줘", 0)
+        facts = json.loads(model.call_args[0][1])
+        self.assertEqual(facts["intent"], "risk_candidates")
+        urls = [row[0] for row in facts["rows"]]
+        self.assertIn("https://a.example.com/admin", urls)
+        self.assertIn("https://a.example.com/login?redirect=http://evil.example", urls)
+        self.assertIn("https://b.example.com/.env", urls)
+        self.assertIn("인증·관리 경로", facts["matched"])
+        self.assertIn("리다이렉트 파라미터", facts["matched"])
+        self.assertIn("설정·백업·시크릿 파일", facts["matched"])
+        self.assertIn("취약점 후보", sources[0]["label"])
+        self.assertIn("판정", sources[0]["value"])
+
+    def test_risk_question_honours_host_filter(self):
+        with mock.patch.object(local, "call_model", return_value="ok") as model:
+            local.answer_local(self.runs, "b.example.com 취약점 후보 찾아줘", 0)
+        facts = json.loads(model.call_args[0][1])
+        self.assertEqual([row[0] for row in facts["rows"]], ["https://b.example.com/.env"])
+
+    def test_risk_rows_carry_matched_labels(self):
+        with mock.patch.object(local, "call_model", return_value="ok") as model:
+            local.answer_local(self.runs, "의심스러운 URL 정리해줘", 0)
+        facts = json.loads(model.call_args[0][1])
+        labels = {row[0]: row[2] for row in facts["rows"]}
+        self.assertIn("인증·관리 경로", labels["https://a.example.com/admin"])
+
+    def test_risk_question_without_candidates_falls_through(self):
+        run = fixture_runs()[0]
+        run["urls"] = [["https://clean.example.com/", "clean.example.com", "200", "Path", "gau", "", "", "", ""]]
+        with mock.patch.object(local, "call_model", return_value="ok"):
+            with self.assertRaises(ReportQuestionError) as caught:
+                local.answer_local([run], "시크릿 노출 위험 찾아줘", 0)
+        self.assertIn("취약점 후보", str(caught.exception))
+
+
 class LocalAuthTests(unittest.TestCase):
     def test_local_auth_contract(self):
         auth = local.LocalAuth()
