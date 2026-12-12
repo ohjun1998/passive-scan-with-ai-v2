@@ -116,6 +116,10 @@ class ReportChatHandler(BaseHTTPRequestHandler):
         if self.path == API + "ask":
             if set(data) != {"question", "runIndex"}:
                 raise ValueError
+            if self.server.local_mode:
+                with self.server.answer_lock:
+                    answer, sources = self.server.local_ask(self.server.runs, data["question"], data["runIndex"])
+                return {"answer": answer, "sources": sources}
             facts, sources = build_question(self.server.runs, data["question"], data["runIndex"])
             with self.server.answer_lock:
                 answer = self.server.infer(auth.access_token(), facts)
@@ -132,7 +136,7 @@ class ReportChatHandler(BaseHTTPRequestHandler):
         raise ValueError
 
 
-def make_server(report, *, auth=None, infer=ask_chatgpt):
+def make_server(report, *, auth=None, infer=ask_chatgpt, local=False):
     runs = read_dashboard(report)
     token = secrets.token_urlsafe(32)
     document = render_report(runs, report.parent, token)
@@ -145,6 +149,12 @@ def make_server(report, *, auth=None, infer=ask_chatgpt):
     server.auth = ChatGPTAuth() if auth is None else auth
     server.infer = infer
     server.answer_lock = Lock()
+    server.local_mode = local
+    server.local_ask = None
+    if local:
+        from report_chat_local import LocalAuth, answer_local
+        server.auth = LocalAuth()
+        server.local_ask = answer_local
     return server
 
 
@@ -152,13 +162,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path, help="다운로드한 Passive Scan HTML 보고서")
     parser.add_argument("--no-browser", action="store_true", help="브라우저를 열지 않고 접속 주소만 표시")
+    parser.add_argument("--local-llm", action="store_true",
+                        help="ChatGPT 대신 이 PC의 로컬 모델(기본 http://127.0.0.1:8731)에 질문합니다. "
+                             "목록·키워드 질문에서는 보고서의 URL과 메모가 로컬 모델로 전달됩니다.")
     args = parser.parse_args()
     try:
-        server = make_server(args.report.expanduser().resolve())
+        server = make_server(args.report.expanduser().resolve(), local=args.local_llm)
     except (OSError, ValueError, RecursionError):
         parser.error("Passive Scan HTML 보고서를 열 수 없습니다.")
     with server:
         url = server.origin + server.report_path
+        if args.local_llm:
+            import os
+            from report_chat_local import DEFAULT_BASE
+            print(f"로컬 모델: {os.environ.get('LOCAL_LLM_BASE', DEFAULT_BASE)} "
+                  f"({os.environ.get('LOCAL_LLM_MODEL', 'halogen-qwen3.8-flash-next')})", flush=True)
         print(f"브라우저에서 보고서를 여세요. {url}\n종료하려면 Ctrl+C를 누르세요.", flush=True)
         if not args.no_browser:
             webbrowser.open(url)
