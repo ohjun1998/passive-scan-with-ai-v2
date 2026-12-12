@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="url-review-priority" content="1">
-<meta name="report-overview-version" content="3">
+<meta name="report-overview-version" content="6">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file: data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Passive Scan with AI · 통합 보고서</title>
@@ -122,6 +122,10 @@ tbody tr[data-id]:hover{background:var(--accent-bg)}
 .gallery-info b{display:block;font-size:12px}
 .gallery-info span{font-size:11px;color:var(--muted);margin-top:4px;display:block}
 .settings-panel{padding:20px}
+.settings-panel .select{min-height:42px;flex:none}
+.settings-panel .settings-row{gap:12px;flex-wrap:wrap}
+.settings-panel .settings-row>div:first-child{flex:1 1 180px}
+.report-chat-launch[hidden]{display:none}
 .settings-row{display:flex;align-items:center;justify-content:space-between;padding:15px 0;border-bottom:1px solid var(--line)}
 .settings-row:last-child{border-bottom:0}
 .settings-row b{display:block;font-size:13px}
@@ -268,6 +272,7 @@ body {
 }
 .shell { max-width: 1550px; min-height: 100vh; margin: 0 auto; padding: 12px clamp(12px,3.2vw,52px) 30px; }
 html { scroll-padding-top: 90px; }
+html[data-screen="urls"] { scroll-padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
 .report-mast {
   position: sticky; top: 10px; z-index: 30; isolation: isolate;
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; min-height: 58px;
@@ -455,6 +460,11 @@ html.record-open { overflow: hidden; overscroll-behavior: none; }
 }
 .detail-window[open] { display: flex; flex-direction: column; }
 .detail-window::backdrop { background: rgb(7 6 15 / 58%); }
+#exportPreview .detail-body{font-size:14px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+#exportPreview pre{margin:12px 0;padding:12px;max-height:32dvh;background:var(--accent-bg);border-radius:12px;overflow:auto;font-size:13px;white-space:pre-wrap;word-break:normal}
+#exportPreview label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+#exportPreview input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+#exportPreview .report-actions{margin-top:12px;justify-content:end;padding:0}
 .detail-head {
   flex: none; display: flex; align-items: center; justify-content: space-between;
   gap: 12px; padding: 18px 24px 16px; border-bottom: 1px solid var(--line);
@@ -582,6 +592,7 @@ body{background:var(--wall) fixed;min-height:100vh;letter-spacing:-.015em}
 @supports(backdrop-filter:blur(1px)){.detail-window,.contents-frame{backdrop-filter:blur(18px) saturate(135%);-webkit-backdrop-filter:blur(18px) saturate(135%)}.contents-frame{background:var(--lens)}}
 @media(max-width:700px){
  .shell{padding:10px 15px 112px}.topbar{margin-top:24px;display:block}.date-pill{font-size:11px}.top-actions{margin-top:6px}
+ html[data-screen="urls"] { scroll-padding-bottom: calc(134px + env(safe-area-inset-bottom)); }
  .report-mast{display:flex;justify-content:space-between;top:8px;padding:3px 8px}.mast-tools{margin-inline-start:auto}
  .quick-nav{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(calc(100% - 26px),500px);box-sizing:border-box;padding:5px;gap:2px;border-radius:26px;border:1px solid var(--glass-rim);background:var(--menu-bg);box-shadow:inset 1px 1px 1px var(--glass-glint),inset -1px -1px 2px var(--edge-blue),0 8px 24px #110b2580}
  @supports(backdrop-filter:blur(1px)){.quick-nav{background:var(--lens);backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%)}}
@@ -685,9 +696,36 @@ html[data-screen=dashboard] .kpis>.kpi{min-height:118px;padding:15px}html[data-s
 .evidence-navigation{display:flex;flex:none;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--panel-solid)}
 .evidence-navigation span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .evidence-navigation .pager button{min-height:44px}
-.url-host-filter{margin:0 0 10px}
+.list-display{font-size:13px;background:var(--panel-solid);border-bottom:1px solid var(--line);padding:0 16px}
+.list-display summary{cursor:pointer;line-height:44px;font-weight:650}
+.list-display fieldset{border:0;padding:0;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:2px}
+.list-display label{display:flex;align-items:center;gap:8px;min-height:40px}
+.list-display button{margin-bottom:12px}
+.list-filters{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;padding:8px 16px;background:var(--panel-solid);color:var(--muted);font-size:12px}
+.list-filters strong{font-size:13px;color:var(--text);font-variant-numeric:tabular-nums}
+.list-filters span{border-radius:7px;padding:4px 8px;background:var(--accent-bg);overflow-wrap:anywhere}
+.list-filters button{margin-inline-start:auto;min-height:36px}
 .url-row-action{white-space:nowrap}
-.url-priority-mobile{display:none}
+.url-evidence-summary{display:grid;gap:5px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--accent-bg);font-size:13px}
+.url-evidence-summary>div{display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:8px}
+.url-evidence-summary dt{font-weight:650}.url-evidence-summary dd{margin:0;overflow-wrap:anywhere}
+.reader-progress,.reader-tools,.reader-meter{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px}
+.reader-progress{font-size:13px;font-variant-numeric:tabular-nums;padding:0 4px}
+.reader-progress:empty{display:none}
+.reader-meter{gap:8px;margin-inline-end:auto;min-height:32px}
+.reader-meter progress{width:86px;height:6px;accent-color:var(--accent)}
+.reader-tools{margin:0 0 12px;gap:4px 10px;font-size:14px}
+.reader-progress button,.reader-tools button,.reader-tools summary{min-height:40px;display:inline-flex;align-items:center}
+.reader-tools label{display:flex;gap:8px;align-items:center;color:var(--muted)}
+.reader-tools .select{font:inherit;min-height:40px}
+.reader-tools summary{cursor:pointer;color:var(--accent);font-weight:600}
+.reader-tools summary::before{content:'▸';margin-right:5px}
+.reader-tools details[open]{flex:1 0 100%;min-width:0}
+.reader-tools details[open] summary::before{content:'▾'}
+.reader-tools textarea{display:block;width:100%;font:inherit;line-height:1.5;background:var(--panel-solid);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+.reader-tools small,.reader-badge{color:var(--muted);font:500 12px/1.55 system-ui}
+.reader-badge{display:block;margin-top:5px;color:var(--accent);white-space:normal}
+@media(max-width:600px){.reader-tools textarea{font-size:16px}.reader-progress button,.reader-tools button,.reader-tools summary{min-height:44px}}
 @media(min-width:701px){
   [data-screen=urls] #rows tr[data-row]>td:last-child,[data-screen=urls] #rows thead th:last-child{
     position:sticky;right:0;z-index:1;background:var(--panel-solid);box-shadow:-1px 0 var(--line)
@@ -702,21 +740,20 @@ html[data-screen=dashboard] .kpis>.kpi{min-height:118px;padding:15px}html[data-s
 .asset-extension-form input{width:100%;min-height:38px}
 .asset-extension-form button{min-height:38px}
 .asset-extension-feedback{color:var(--muted);font-size:12px}
-.url-function-badge{display:none}
 .status-drill{border:0;padding:4px;background:transparent;color:var(--accent);font-weight:650;text-underline-offset:3px;text-decoration:underline}
 @media(max-width:700px){
   .section-nav{margin-bottom:12px}
   .section-nav button{font-size:12px;min-height:40px}
-  [data-screen=urls] #rows table{min-width:0;table-layout:fixed;white-space:normal}
-  [data-screen=urls] #rows th:not(:nth-child(1)):not(:nth-child(2)):not(:last-child),
-  [data-screen=urls] #rows td:not(:nth-child(1)):not(:nth-child(2)):not(:last-child){display:none}
-  [data-screen=urls] #rows th:nth-child(2){width:66px}
-  [data-screen=urls] #rows th:last-child{width:68px}
-  .url-priority-mobile{display:block;color:var(--muted);margin:4px 0;line-height:1.45}
-  [data-screen=urls] #rows td{padding:8px 6px;overflow-wrap:anywhere}
-  [data-screen=urls] #rows td:first-child a{overflow-wrap:anywhere}
-  .url-function-badge{display:block;width:fit-content;max-width:100%;margin-top:5px;padding:2px 6px;border:1px solid var(--line);border-radius:8px;background:var(--accent-bg);color:var(--accent);font-size:11px;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
-  [data-screen=urls] .url-row-action{padding:5px;min-height:40px}
+  [data-screen=urls] #rows table{display:block;min-width:0;white-space:normal}
+  [data-screen=urls] #rows thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  [data-screen=urls] #rows tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:10px}
+  [data-screen=urls] #rows tr[data-row]{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:12px 14px 4px;border:1px solid var(--line);border-radius:14px;background:var(--panel-solid)}
+  [data-screen=urls] #rows td{border:0;min-width:0;max-width:100%;padding:0;line-height:1.55;overflow-wrap:anywhere;overflow:visible}
+  [data-screen=urls] #rows td[data-label]::before{content:attr(data-label);display:block;color:var(--muted);font-size:11px}
+  [data-screen=urls] #rows td:first-child{width:100%;padding-bottom:8px;border-bottom:1px solid var(--line);font-weight:600}
+  [data-screen=urls] #rows td:last-child{margin-inline-start:auto}
+  [data-screen=urls] #rows .badge{white-space:normal}
+  [data-screen=urls] .url-row-action,.list-filters button,.list-display label{min-height:44px}
 }
 .gallery-attach{margin:0 0 14px}.gallery-attach summary{cursor:pointer;font-weight:650}.gallery-attach p{color:var(--muted);overflow-wrap:anywhere}
 .gallery-pickers{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.gallery-picker{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel-solid);color:var(--text);font-size:13px;cursor:pointer;overflow:hidden}
@@ -754,7 +791,7 @@ html[data-screen=dashboard] .kpis>.kpi{min-height:118px;padding:15px}html[data-s
 .report-chat button:disabled{cursor:default;opacity:.55}
 .report-chat [hidden]{display:none}
 @media(max-width:700px){.report-chat-launch,.report-chat{--chat-bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px);--chat-right:max(12px,env(safe-area-inset-right))}}
-.review-focus{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title actions" "context actions" "counts counts";gap:0 16px;align-items:center;padding:clamp(15px,2vw,23px);margin-bottom:12px}
+.review-focus{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title actions" "context actions" "counts counts" "basis basis";gap:0 16px;align-items:center;padding:clamp(15px,2vw,23px);margin-bottom:12px}
 .review-focus h2{grid-area:title;font-size:clamp(21px,2.2vw,28px);line-height:1.2;letter-spacing:-.04em;margin:0}
 .focus-context{grid-area:context;color:var(--muted);font-size:14px;line-height:1.35;margin:4px 0 0;overflow-wrap:anywhere}
 .focus-counts{grid-area:counts;display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:12px;border-top:1px solid var(--line);padding:12px 0 0;margin:13px 0 0}
@@ -762,14 +799,17 @@ html[data-screen=dashboard] .kpis>.kpi{min-height:118px;padding:15px}html[data-s
 .focus-count dd{margin:3px 0 0;font:650 clamp(23px,2.5vw,31px)/1.12 system-ui;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .focus-count dd small{color:var(--muted);font-size:13px;margin-inline-start:3px}.focus-count dd.no-score{font-size:clamp(19px,2vw,24px);color:var(--muted)}
 .focus-actions{grid-area:actions;display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
-.focus-primary{min-height:44px;border:1px solid var(--text);background:var(--text);color:var(--panel-solid);border-radius:11px;padding:10px 17px;font:inherit;font-weight:650}
-.focus-primary:hover{opacity:.88}.focus-secondary{color:var(--accent);font:inherit;font-size:14px;background:none;border:0;padding:10px 0}
+.focus-basis{grid-area:basis;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:0 18px;margin-top:8px;color:var(--muted);font-size:14px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+.focus-basis span{flex:1 1 15rem}
+.focus-basis .result-link{min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.focus-primary{max-width:100%;overflow-wrap:anywhere;min-height:44px;border:1px solid var(--text);background:var(--text);color:var(--panel-solid);border-radius:11px;padding:10px 17px;font:inherit;font-weight:650}
+.focus-primary:hover{opacity:.88}
 .focus-empty{color:var(--muted);margin:0}.focus-publication{margin-bottom:14px;padding:14px 18px;font-size:14px}
 .focus-publication p{margin:4px 0 0}
 .review-statistics{margin:14px 0;border-top:1px solid var(--line)}
 .review-statistics>summary{cursor:pointer;padding:16px 2px;font-weight:600;font-size:15px;color:var(--muted)}
 .review-statistics[open]>summary{color:var(--text)}.review-statistics>summary:focus-visible{outline-offset:2px}
-@media(max-width:600px){.review-focus{padding:14px;gap:0 8px}.focus-counts{gap:8px;margin:10px 0 0;padding:10px 0 0}.focus-count dt{font-size:13px}.focus-count dd{font-size:clamp(22px,5vw,26px)}.focus-count dd small{font-size:12px}.focus-actions{max-width:138px;flex-direction:column;align-items:flex-end;gap:1px}.focus-primary{font-size:14px;padding:8px 10px}.focus-secondary{font-size:12px;padding:5px 0}.focus-context{font-size:13px}}
+@media(max-width:600px){.review-focus{padding:14px;gap:0 8px}.focus-counts{gap:8px;margin:10px 0 0;padding:10px 0 0}.focus-count dt{font-size:13px}.focus-count dd{font-size:clamp(22px,5vw,26px)}.focus-count dd small{font-size:12px}.focus-actions{max-width:138px;min-width:0;flex-direction:column;align-items:flex-end;gap:1px}.focus-primary{font-size:14px;padding:8px 10px}.focus-context{font-size:13px}}
 #resultsOverview{margin:14px 0}
 #resultsHeading{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html[data-screen=dashboard] .dashboard-picker{margin:8px 0}
@@ -795,11 +835,25 @@ html[data-screen=dashboard] .dashboard-picker{margin:8px 0}
 .http-1{background:#a188dd}.http-2{background:#52b09e}.http-3{background:#718ce0}.http-4{background:#d6a15c}.http-5{background:#d47187}
 @media(max-width:900px){.results-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:550px){.results-grid{gap:8px}.result-card{padding:13px 10px;border-radius:12px}.result-card h3{font-size:15px;margin-bottom:8px}
-.result-card[data-result-section=http]{grid-column:1/-1}.result-card[data-result-section=execution]{grid-column:1/-1}
 .result-list li>button,.result-list li>div{font-size:13px;gap:5px;min-height:35px}.result-list strong{font-size:13px}
 .result-list li>button{min-height:42px}.result-legend{justify-content:space-between;gap:4px 8px}.result-distribution{margin:9px 0}
 .result-card[data-result-section=execution] .result-list{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}}
 @media(max-width:359px){.results-grid{grid-template-columns:1fr}.result-card .result-list li>button{min-height:36px}}
+.result-card[data-result-section=http] .result-link{display:block}
+.history-counts{margin:6px 0 12px;table-layout:fixed;white-space:normal}
+.history-counts caption{text-align:start;color:var(--muted);font-size:13px;padding-bottom:5px}
+.history-counts td,.history-counts th{padding:6px 3px;text-align:end;overflow-wrap:anywhere;white-space:normal}
+.history-counts th:first-child{text-align:start;width:27%}
+.history-summary{margin-block:12px}
+.history-summary .history-counts{max-width:42rem}
+.history-summary .result-list{max-width:42rem}
+.result-card[data-result-section=execution] .result-note{word-break:keep-all}
+.result-card[data-result-section=execution] .result-link{min-height:44px}
+@media(min-width:360px) and (max-width:550px){
+  .results-grid>.result-card[data-result-section=history]:first-child,
+  .result-card:is([data-result-section=http],[data-result-section=review],[data-result-section=execution]){grid-column:1 / span 2}
+}
+@media(max-width:550px){.result-card[data-result-section=http] .result-link{min-height:44px}}
 </style></head>
 <body>
 <div class="shell">
@@ -921,6 +975,7 @@ const sections = [
   {label:'검토함',icon:'shield',pages:[['risk','규칙 일치','shield'],['aiReview','AI 검토','ai'],['ai','담당자 검토','ai'],['exclusions','검사 제외','shield'],['secrets','민감정보','shield']]},
   {label:'수집 자료',icon:'image',pages:[['featureDiscovery','화면 요소 관찰','asset'],['features','실제 요청·응답','url'],['gallery','스크린샷','image']]},
   {label:'실행 기록',icon:'clock',pages:[['runs','실행 정보','clock'],['changes','이전 실행 비교','change']]},
+  {label:'설정',icon:'settings',pages:[['settings','설정','settings']]},
 ];
 const archiveMenus=[
   ['dashboard','대시보드','dashboard'], ['archiveAssets','프로그램 범위와 자산','asset'],
@@ -942,7 +997,8 @@ function urlLink(value) {
   try { new URL(text); } catch { return escape(text); }
   return '<a class="report-url" href="'+escape(text)+'" target="_blank" rel="noopener noreferrer">'+escape(text)+'</a>';
 }
-const pageSize = 30;
+const pageSizes=[10,30,50,100];
+let pageSize=30;
 const collator = new Intl.Collator('ko', {numeric: true});
 let current = 0, view = 'dashboard', page = 1, query = '', filter = '', descending = false;
 let extraIndex = 0, savedFocus = null, table = null;
@@ -950,6 +1006,7 @@ let reviewScope='active', assetType='', assetExtension='', assetHost='', urlEvid
 let tableSearchTimer=0, sortedTable=null, matchedTable=null, urlIndex=null, urlCandidates=null, urlItems=null, jsInventory=null;
 let urlFacets=null, fileFacets=null, urlSource='';
 let urlPrioritySort='priority', includeExcludedUrls=false, urlCursor=null;
+let readerFilter='', readerRowsChanged=false;
 const verifiedByRun=new WeakMap();
 const viewState = new Map();
 const selected = new Set();
@@ -1760,16 +1817,13 @@ function loadSeriesPanel(series) {
 }
 function executionSummaryCard(snapshot) {
   const options=snapshot.executionOptions||{}, load=snapshot.requestLoad;
-  const mode=options.mode||load?.mode, history=snapshot.historyComparison;
+  const mode=options.mode||load?.mode;
   const selection=value=>{
     if(mode==='collect'||mode==='bounded-probe') return '해당 모드 미적용';
     if(value===true) return '선택';
     if(value===false) return '미선택';
     return '선택 여부 미기록';
   };
-  const historyState=history?.state==='compared'?'비교 가능':
-    ({unavailable:'비교 기준 없음',incompatible:'비교 범위 불일치',unreadable:'비교 자료 읽기 실패',
-      restore_failed:'이전 보고서 복원 실패'})[history?.state]||'비교 기준 미확인';
   const evidence=load&&['measured','empty','archive-only'].includes(load.state);
   const count=key=>evidence&&Number.isSafeInteger(load[key])?load[key].toLocaleString('ko-KR')+'건':'미계측';
   const flags=[['스크린샷',options.screenshots],['기능별 패킷 분류',options.featurePacketClassification],['외부 검증',options.externalVerification]];
@@ -1779,7 +1833,7 @@ function executionSummaryCard(snapshot) {
     flags.map(([label,value])=>{
       const status=selection(value), on=status==='선택';
       return '<tr><th scope="row">'+label+'</th><td><span class="v-choice '+(on?'on':'')+'"><i aria-hidden="true">'+(on?'✓':'–')+'</i>'+status+'</span></td></tr>';
-    }).join('')+'<tr><th scope="row">이력 비교</th><td>'+escape(historyState)+'</td></tr></tbody></table>'+
+    }).join('')+'</tbody></table>'+
     '<div class="v-metrics">'+totals.map(([label,key])=>'<div><small>'+label+'</small><b>'+count(key)+'</b></div>').join('')+'</div>'+
     (load?.partial||load?.truncated?'<p class="recon-note">일부 요청 구간만 계측되었습니다.</p>':'')+'</article>';
 }
@@ -1795,18 +1849,6 @@ function requestLoadPanel(load) {
   return head+'<p>한국 시간(KST) 기준 · 가장 높았던 구간을 강조했습니다.</p>'+
     (load.partial?'<p><b>일부 구간 실측</b> · 기록된 구간에서 동시에 진행된 요청을 셉니다. 전체 동시 요청 수는 더 클 수 있습니다.</p>':'')+
     loadSeriesPanel(load)+coverage+'</article>';
-}
-function historyDescription(history={}) {
-  if(history.state==='compared'){
-    const reference=[history.priorRun?'#'+history.priorRun:'',dateLabel({generated:history.priorGenerated})].filter(Boolean).join(' · ');
-    return '같은 대상 범위의 이전 보고서 '+reference+' 기준 · 신규 '+history.added.toLocaleString()+
-      '건 · 이번에 미관측 '+history.notObserved.toLocaleString()+'건 · HTTP 상태 변경 '+history.changed.toLocaleString()+
-      '건'+(history.excluded||history.priorExcluded?' · 민감한 쿼리 비교 제외 (현재 '+history.excluded+'건, 이전 '+history.priorExcluded+'건)':'');
-  }
-  const reason={incompatible:'이전 보고서의 대상 범위, 수집 모드 또는 보고서 유형이 다릅니다.',
-    unreadable:'저장된 이전 보고서를 읽을 수 없습니다.',restore_failed:'이전 보고서를 복원하지 못했습니다.',
-    unavailable:'비교할 이전 보고서가 없습니다.'}[history.state]||'이전 보고서의 비교 근거가 없습니다.';
-  return '비교 불가 · '+reason+' 이번 수집 결과를 기준선으로 표시합니다.';
 }
 const coverageLabels={response:'HTTP 응답 확인',excluded:'보고서 제외 규칙 일치',unlinked:'URL과 일치하는 결과 미기록',
   transport:'전송 오류 기록',error:'오류 표기 · 원인 미확인',unknown:'기타 · 사유 미확인'};
@@ -1844,7 +1886,7 @@ function coverageCard(info,snapshot=run) {
     const start=pos;pos+=100*r.n/info.total;
     return 'var(--url-'+r.key+') '+start+'% '+pos+'%';
   }).join(','):'';
-  const pct=n=>(100*n/info.total).toLocaleString('ko-KR',{maximumFractionDigits:1})+'%';
+  const pct=n=>(100*n/info.total).toLocaleString('ko-KR',{maximumFractionDigits:2})+'%';
   const graph=complete?'<div class="v-ring" aria-hidden="true" style="background:conic-gradient('+slices+')"><div>'+
     (collecting?'<b>공개 기록</b><small>대상 요청 생략</small>':'<b>'+pct(info.counts.response)+'</b><small>응답 확인</small>')+'</div></div>':'';
   return '<article class="panel panel-pad execution-summary viz-card" id="coverage-viz"><div class="panel-head"><h3>'+(collecting?'URL별 수집 기록':'URL별 검사 결과 확인 범위')+'</h3>'+
@@ -1933,7 +1975,7 @@ function dashboardMetrics(snapshot=run) {
     const complete=groups.length===progress.expectedGroups&&groups.every(g=>g.database_status==='available'||g.assigned===0);
     if(known.length||complete) {
       shots=known.reduce((total,g)=>total+g.captured,0);
-      screenshotState=complete?'recorded':'partial';
+      screenshotState=complete&&groups.every(g=>!g.unrecorded&&!g.unconfirmed)?'recorded':'partial';
     }
   }
   let packets=count(details.packets);
@@ -1961,10 +2003,10 @@ function focusCount(label,n,unit='개') {
   return '<div class="focus-count"><dt>'+label+'</dt><dd'+(recorded?'':' class="no-score"')+'>'+
     (recorded?n.toLocaleString('ko-KR')+'<small>'+unit+'</small>':'미산정')+'</dd></div>';
 }
-function focusPanel(title,context,counts,actions) {
+function focusPanel(title,context,counts,actions,basis='') {
   return '<section class="panel review-focus" aria-labelledby="focusTitle"><h2 id="focusTitle">'+title+'</h2>'+
     (context?'<p class="focus-context">'+escape(context)+'</p>':'')+
-    '<dl class="focus-counts">'+counts+'</dl><div class="focus-actions">'+actions+'</div></section>';
+    '<dl class="focus-counts">'+counts+'</dl><div class="focus-actions">'+actions+'</div>'+basis+'</section>';
 }
 function focusButton(label,attributes) {
   return '<button type="button" class="focus-primary" '+attributes+'>'+label+'</button>';
@@ -1984,12 +2026,16 @@ function reviewFocus() {
   const counts=inventoryCounts(), scored=verifiedByUrl().size;
   const scope=run.scope||[];
   const context=[run.runId?'실행 #'+run.runId:'',scope.length?'등록 범위 '+scope[0]+(scope.length>1?' 외 '+(scope.length-1)+'개':''):''].filter(Boolean).join(' · ');
-  const history=run.historyComparison;
-  const compare=history?.state==='compared'?'<button type="button" class="focus-secondary" data-view="changes">'+
-    (Number.isSafeInteger(history.changed)&&history.changed>=0?'HTTP 상태 변경 '+history.changed.toLocaleString('ko-KR')+'건 보기':'이전 실행과 비교')+'</button>':'';
   const actions=counts.total?focusButton('URL 검토 시작','id="startUrlReview"'):'<p class="focus-empty">이 실행에는 검토할 URL이 없습니다.</p>';
+  const unlinked=run.urlCoverage?.counts?.unlinked;
+  const gap=Number.isSafeInteger(unlinked)&&unlinked>0&&unlinked<=counts.total-counts.response?
+    resultAction((collectionOnly()?'요청 생략':'응답 결과 미연결')+' URL '+resultNumber(unlinked,'개')+' 보기','data-url-evidence="unlinked"'):'';
+  const basis=scored?'판정 근거가 있는 확정 기록 중 URL별 최고 CVSS 점수를 표시합니다.':
+    Array.isArray(run.verifiedFindings)?'점수와 근거를 갖춘 확정 기록이 없어 미산정으로 표시합니다.':
+      '확정 판정 자료 미포함';
   return focusPanel('결과 대시보드',context,focusCount('수집된 고유 URL',counts.total)+
-    focusCount('HTTP 응답 기록',counts.response)+focusCount('확정 점수가 있는 URL',scored||null),actions+compare);
+    focusCount('HTTP 응답 기록',counts.response)+focusCount('확정 점수가 있는 URL',scored||null),actions,
+    '<div class="focus-basis">'+gap+'<span>'+basis+'</span></div>');
 }
 function publicReviewFocus() {
   const tables=run.extra||[], first=tables.findIndex(t=>t.rows.length);
@@ -2034,10 +2080,10 @@ function savedReviewResult(m) {
   return resultCard('review','검토 현황',resultList([
     resultRow('미검토 기록',resultNumber(m.unreviewed,'건'),'data-dashboard-review="unreviewed"'),
     resultRow('AI 검토 완료 URL',reviewed,'data-view="aiReview"'),
-    resultRow('규칙 일치 묶음',resultNumber(m.rules,'개'),'data-view="risk"'),
+    resultRow('규칙 일치 단서',resultNumber(m.rules,'묶음'),'data-view="risk"'),
     resultRow('검사 제외 URL',resultNumber(m.excludedUrls,'개'),'data-url-evidence="excluded"'),
-    resultRow('민감정보 탐지 기록',resultNumber(m.secrets,'건'),'data-view="secrets"')
-  ]));
+    resultRow('민감정보 탐지 기록',m.secrets===null?'자료 미포함':resultNumber(m.secrets,'건'),'data-view="secrets"')
+  ])+(m.secrets===0?resultNote('탐지 기록 0건은 저장된 목록이 비어 있다는 뜻입니다. 검사 여부는 확인할 수 없습니다.'):''));
 }
 function savedEvidenceResult(m) {
   const screenStates={missing:'미기록',disabled:'미적용',recovered:'복구본 미포함',pending:'집계 중'};
@@ -2052,18 +2098,104 @@ function savedEvidenceResult(m) {
       (screenStates[m.screenshotState]||'미기록'),'data-view="gallery"')
   ]));
 }
-function historyResult(history) {
-  if(history?.state!=='compared') {
-    const reasons={incompatible:'범위 또는 수집 모드가 다릅니다.',unreadable:'이전 자료를 읽지 못했습니다.',
-      restore_failed:'이전 자료를 복원하지 못했습니다.',unavailable:'같은 범위의 이전 기록이 없습니다.'};
-    return resultCard('history','이전 실행과 비교','<p class="result-state">비교 기준 없음</p>'+
-      resultNote(reasons[history?.state]||'비교 가능 여부가 기록되지 않았습니다.'));
+function inventoryMeasurement(snapshot) {
+  if(!snapshot||snapshot.reportStage==='preliminary') return null;
+  const uniqueUrls=snapshot.urlCollection?.uniqueUrls, httpResponses=snapshot.urlCoverage?.counts?.response;
+  if(snapshot.urlCoverage?.total!==uniqueUrls) return null;
+  const entry={runNumber:snapshot.runId,uniqueUrls,httpResponses,recovered:snapshot.reportStage==='recovered'};
+  return validMeasurement(entry)?entry:null;
+}
+function validMeasurement(entry) {
+  return !!entry&&Number.isSafeInteger(entry.runNumber)&&entry.runNumber>0&&
+    Number.isSafeInteger(entry.uniqueUrls)&&entry.uniqueUrls>=0&&Number.isSafeInteger(entry.httpResponses)&&
+    entry.httpResponses>=0&&entry.httpResponses<=entry.uniqueUrls&&typeof entry.recovered==='boolean';
+}
+function inventoryComparison() {
+  const now=inventoryMeasurement(run);
+  if(!now) return null;
+  if(current===0) {
+    const input=document.getElementById('archive-count-comparison');
+    if(input?.type==='application/json') {
+      try {
+        const pair=JSON.parse(input.textContent), stored=pair?.current, prior=pair?.previous;
+        if(pair?.version===1&&validMeasurement(stored)&&validMeasurement(prior)&&prior.runNumber<now.runNumber&&
+          stored.runNumber===now.runNumber&&stored.uniqueUrls===now.uniqueUrls&&stored.httpResponses===now.httpResponses&&
+          stored.recovered===now.recovered) return {current:now,previous:prior};
+      } catch {}
+    }
   }
-  return resultCard('history','이전 실행과 비교',resultList([
-    resultRow('신규 관측',resultNumber(history.added,'개'),'data-view="changes"'),
-    resultRow('이번에 미관측',resultNumber(history.notObserved,'개'),'data-view="changes"'),
-    resultRow('HTTP 상태 변경',resultNumber(history.changed,'개'),'data-view="changes"')
-  ])+(history.priorRun?resultNote('비교 기준 · 실행 #'+history.priorRun):''));
+  const baseline=reports[current+1], prior=inventoryMeasurement(baseline);
+  if(!prior||prior.runNumber>=now.runNumber||'publicRecords' in baseline||'archiveRecon' in baseline) return null;
+  const mode=s=>s.executionOptions?.mode||s.requestLoad?.mode;
+  if(typeof mode(run)!=='string'||!mode(run)||mode(run)!==mode(baseline)) return null;
+  const scope=s=>Array.isArray(s.scope)&&s.scope.length&&s.scope.every(v=>typeof v==='string'&&v.trim())?new Set(s.scope):null;
+  const a=scope(run), b=scope(baseline);
+  return a&&b&&a.size===b.size&&[...a].every(v=>b.has(v))?{current:now,previous:prior}:null;
+}
+function inventoryComparisonTable(pair) {
+  if(!pair) return '';
+  const format=n=>n.toLocaleString('ko-KR');
+  const heading=r=>'#'+format(r.runNumber)+(r.recovered?' 복구본':'');
+  const rows=[['고유 URL','uniqueUrls'],['HTTP 응답 URL','httpResponses']].map(([title,key])=>{
+    const before=pair.previous[key], after=pair.current[key], difference=after-before;
+    return '<tr><th scope="row">'+title+'</th><td>'+format(before)+'</td><td>'+format(after)+'</td><td>'+
+      (difference>0?'+':'')+format(difference)+'</td></tr>';
+  }).join('');
+  return '<table class="history-counts"><caption>실행별 저장 건수</caption><thead><tr><th scope="col">기록</th><th scope="col">'+
+    heading(pair.previous)+'</th><th scope="col">'+heading(pair.current)+'</th><th scope="col">증감</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+function historyReason(history) {
+  const reasons={incompatible:'이전 보고서와 비교 조건이 다릅니다.',unreadable:'이전 자료를 읽지 못했습니다.',
+    restore_failed:'이전 자료를 복원하지 못했습니다.',unavailable:'이 보고서에 비교 기준이 없습니다.'};
+  return reasons[history?.state]||'비교 가능 여부가 기록되지 않았습니다.';
+}
+function historyDescription(history) {
+  if(history?.state!=='compared') return 'URL별 변화 확인 불가 · '+historyReason(history);
+  const label=history.priorRun?'#'+history.priorRun+' 기준 · ':'';
+  return label+'신규 '+resultNumber(history.added,'건')+' · 미관측 '+resultNumber(history.notObserved,'건')+
+    ' · HTTP 상태 변경 '+resultNumber(history.changed,'건');
+}
+function historyResult(history) {
+  const totals=inventoryComparisonTable(inventoryComparison());
+  if(history?.state!=='compared') {
+    return resultCard('history','이전 실행과 비교',totals+'<p class="result-state">URL별 변화 확인 불가</p>'+
+      resultNote(historyReason(history)+' 신규·미관측 URL과 HTTP 상태 변경 건수는 알 수 없습니다.'));
+  }
+  const rows=[['신규 관측',history.added],['이번에 미관측',history.notObserved],['HTTP 상태 변경',history.changed]];
+  const reference=history.priorRun?'실행 #'+history.priorRun:'같은 범위의 이전 보고서';
+  const excluded=history.excluded||history.priorExcluded?
+    resultNote('민감한 쿼리 비교 제외 · 현재 '+resultNumber(history.excluded,'건')+' · 이전 '+resultNumber(history.priorExcluded,'건')):'';
+  return resultCard('history','이전 실행과 비교',totals+resultList(rows.map(([label,count])=>
+    resultRow(label,resultNumber(count,'개'),Number.isSafeInteger(count)&&count>0?'data-view="changes" data-history-kind="'+label+'"':'')))+
+    resultNote(reference+'에 저장된 URL·HTTP 상태 기준')+excluded);
+}
+function qualityResult(snapshot,m) {
+  const coverage=snapshot.urlCoverage, received=coverage?.counts?.response, total=coverage?.total;
+  const valid=n=>Number.isSafeInteger(n)&&n>=0;
+  const recorded=valid(total)&&total===snapshot.urlCollection?.uniqueUrls&&valid(received)&&received<=total;
+  const http=collectionOnly(snapshot)?'요청 생략':!recorded?'미기록':total===0?'대상 없음':
+    (100*received/total).toLocaleString('ko-KR',{maximumFractionDigits:2})+'%';
+  const rows=[resultRow('HTTP 응답 기록률',http,recorded&&received?'data-url-evidence="response"':'')];
+  let note='';
+  const progress=snapshot.screenshotProgress;
+  const state={missing:'미기록',disabled:'미적용',recovered:'복구본 미포함',pending:'집계 중'}[m.screenshotState];
+  if(state) {
+    rows.push(resultRow('촬영 결과',state));
+  } else {
+    const groups=progress.groups;
+    const totals=captureTotals(groups);
+    const missing=totals.unrecorded+totals.unconfirmed+totals.unknown;
+    const complete=groups.length===progress.expectedGroups;
+    const rate=captureRate(m.screenshots,totals.assigned,totals.unknown>0);
+    rows.push(resultRow('확인 촬영률',rate,'data-view="gallery"'),
+      resultRow('확인된 촬영 실패',resultNumber(totals.failed,'건'),'data-view="gallery"'),
+      resultRow('촬영 결과 미확인',resultNumber(missing,'건'),'data-view="gallery"'));
+    if(missing>0) note+=resultNote('결과 미기록·미확정 '+resultNumber(totals.unrecorded+totals.unconfirmed,'건')+
+      ' · DB 미확인 '+resultNumber(totals.unknown,'건'));
+    if(!complete) note+=resultNote('기록된 작업 '+groups.length+'개의 집계입니다. 전체 배정 수는 확인할 수 없습니다.');
+  }
+  if(snapshot.requestLoad?.partial||snapshot.requestLoad?.truncated) note+=resultNote('요청량은 일부 구간만 기록됐습니다.');
+  return resultCard('execution','보고서 품질',resultList(rows)+note+resultAction('실행 옵션·요청량 보기','data-view="runs"'));
 }
 function executionResult(snapshot) {
   const options=snapshot.executionOptions||{}, load=snapshot.requestLoad, mode=options.mode||load?.mode;
@@ -2083,8 +2215,8 @@ function standardResultCards() {
     resultRow('URL 수집 출처',resultNumber(m.sourceTypes,'종'),'data-dashboard-urls="all"'),
     resultRow('JavaScript 주소',resultNumber(m.scripts,'개'),'data-dashboard-urls="javascript"')
   ]));
-  return [httpResult(m.httpClasses),savedReviewResult(m),savedEvidenceResult(m),inventory,
-    historyResult(run.historyComparison),executionResult(run)].join('');
+  return [historyResult(run.historyComparison),qualityResult(run,m),httpResult(m.httpClasses),
+    savedReviewResult(m),savedEvidenceResult(m),inventory].join('');
 }
 function archiveResultCards(r) {
   const assets=r.scope?.assets, sources=r.sources, paths=r.paths, groups=r.business?.groups;
@@ -2133,10 +2265,153 @@ function resultOverview(cards) {
   return '<section id="resultsOverview" aria-labelledby="resultsHeading"><h2 id="resultsHeading">결과 한눈에 보기</h2>'+
     '<div class="results-grid">'+cards+'</div></section>';
 }
+// Keep personal reading separate from saved reviewer decisions and raw report exports.
+const readerStates={new:'미확인',read:'읽음',held:'보류',done:'완료'};
+const readerLists={...readerStates,starred:'즐겨찾기',notes:'메모 있음'};
+const readerIndexes=new WeakMap();
+let readerData={version:1,runs:{}};
+function readerRecordsSnapshot() {return readerData;}
+function readerRowCount(snapshot) {
+  return snapshot.overviewStats?.urlCount??snapshot.urlCollection?.uniqueUrls??
+    Object.getOwnPropertyDescriptor(snapshot,'urls')?.value?.length??0;
+}
+function readerRecordIndex(row) {
+  if(!row) return;
+  if(!readerIndexes.has(run)) {
+    const ids=new WeakMap();
+    run.urls.forEach((original,id)=>ids.set(original,id));
+    readerIndexes.set(run,ids);
+  }
+  return readerIndexes.get(run).get(row);
+}
+function applyReaderRecords(value) {
+  if(value?.version!==1||!value.runs) return;
+  const runs={};
+  reports.forEach((snapshot,i)=>{
+    const saved=value.runs[i];
+    if(!saved?.records) return;
+    const total=readerRowCount(snapshot), records={};
+    for(const [key,entry] of Object.entries(saved.records)) {
+      if(!/^(0|[1-9]\d*)$/.test(key)||Number(key)>=total||!entry||
+         typeof entry.state!=='string'||!Object.hasOwn(readerStates,entry.state)) continue;
+      records[key]={state:entry.state,starred:entry.starred===true,
+        note:typeof entry.note==='string'?entry.note.slice(0,1000):''};
+    }
+    const last=Number.isSafeInteger(saved.last)&&records[saved.last]?saved.last:null;
+    runs[i]={records,last};
+  });
+  readerData={version:1,runs};
+  matchedTable=null;
+  refreshReaderProgress();
+  if($('detailOverlay')?.open&&$('readerEntry')) {
+    readerRowsChanged=true;
+    const id=Number($('readerEntry').dataset.readerId);
+    const entry=runs[current]?.records[id];
+    $('readerState').value=entry?.state||'new';
+    updateReaderStar(!!entry?.starred);
+    if(!entry||document.activeElement!==$('readerNote')) {
+      $('readerNote').value=entry?.note||'';
+      updateReaderNoteLabel();
+    }
+  } else if(view==='urls'&&$('rows')&&table) drawRows();
+}
+function readerProgressMarkup() {
+  const total=readerRowCount(run);
+  if(!total||run.archiveRecon||Array.isArray(run.publicRecords)) return '';
+  const saved=readerData.runs[current];
+  const counts={new:total,read:0,held:0,done:0,starred:0,notes:0};
+  for(const entry of Object.values(saved?.records||{})) {
+    if(entry.state!=='new') {counts.new--;counts[entry.state]++;}
+    if(entry.starred) counts.starred++;
+    if(entry.note.trim()) counts.notes++;
+  }
+  const opened=total-counts.new;
+  const fmt=n=>n.toLocaleString('ko-KR');
+  const controls=['new','held','done','starred','notes'].filter(id=>counts[id]>0)
+    .map(id=>resultAction(readerLists[id]+' '+fmt(counts[id]),'data-reader-list="'+id+'"')).join('');
+  return '<div class="reader-meter"><strong>내 열람 '+fmt(opened)+' / '+fmt(total)+'</strong>'+
+    '<progress aria-label="내 URL 열람 진행률" max="'+total+'" value="'+opened+'"></progress></div>'+
+    (saved?.last!=null?resultAction('이어서 검토','id="readerResume"'):'')+controls;
+}
+function refreshReaderProgress() {
+  const node=$('readerProgress');
+  if(node) node.innerHTML=readerProgressMarkup();
+}
+function readerFilterLabel() {return readerLists[readerFilter]||'';}
+function readerFilterSelect() {
+  return '<select id="readerFilter" class="select" aria-label="내 열람 상태"><option value="">내 열람 전체</option>'+
+    Object.entries(readerLists).map(([value,label])=>'<option value="'+value+'"'+
+      (readerFilter===value?' selected':'')+'>'+label+'</option>').join('')+'</select>';
+}
+function matchesReaderFilter(row) {
+  if(!readerFilter) return true;
+  const id=readerRecordIndex(row);
+  if(id===undefined) return false;
+  const entry=readerData.runs[current]?.records[id];
+  if(readerFilter==='starred') return !!entry?.starred;
+  if(readerFilter==='notes') return !!entry?.note.trim();
+  return readerFilter===(entry?.state||'new');
+}
+function readerBadge(row) {
+  const entry=readerData.runs[current]?.records[readerRecordIndex(row)];
+  if(!entry) return '';
+  const labels=[entry.starred?'★':'',readerStates[entry.state],entry.note.trim()?'메모':''];
+  return '<small class="reader-badge">내 열람 · '+labels.filter(Boolean).join(' · ')+'</small>';
+}
+function saveReaderEntry(id,entry) {
+  const saved=readerData.runs[current]??={records:{},last:null};
+  saved.records[id]=entry;
+  saved.last=id;
+  readerRowsChanged=true;
+  matchedTable=null;
+  saveReaderRecords(current,id);
+}
+function readerEntryMarkup(row) {
+  const id=readerRecordIndex(row);
+  if(id===undefined) return '';
+  const existing=readerData.runs[current]?.records[id];
+  const state=existing?.state&&existing.state!=='new'?existing.state:'read';
+  const entry={state,starred:existing?.starred||false,note:existing?.note||''};
+  saveReaderEntry(id,entry);
+  const choices=Object.entries(readerStates).map(([key,label])=>'<option value="'+key+'"'+
+    (key===state?' selected':'')+'>'+label+'</option>').join('');
+  return '<section class="reader-tools" id="readerEntry" aria-label="내 열람 기록" data-reader-id="'+id+'">'+
+    '<label>내 상태<select class="select" id="readerState">'+choices+'</select></label>'+
+    '<button class="result-link" id="readerStar" type="button" aria-pressed="'+entry.starred+'">'+
+      (entry.starred?'★':'☆')+' 즐겨찾기</button>'+
+    '<details id="readerNotePanel"><summary>개인 메모'+(entry.note.trim()?' 있음':'')+'</summary>'+
+      '<textarea id="readerNote" aria-label="개인 메모" maxlength="1000" rows="3">'+escape(entry.note)+'</textarea>'+
+      '<small>이 브라우저에 자동 저장 · 최대 1,000자</small></details></section>';
+}
+function updateReaderStar(on) {
+  $('readerStar').setAttribute('aria-pressed',String(on));
+  $('readerStar').textContent=(on?'★':'☆')+' 즐겨찾기';
+}
+function updateReaderNoteLabel() {
+  $('readerNotePanel').querySelector('summary').textContent=$('readerNote').value.trim()?'개인 메모 있음':'개인 메모';
+}
+function editReaderEntry(patch) {
+  const id=Number($('readerEntry').dataset.readerId);
+  const entry=readerData.runs[current]?.records[id]||{state:'new',starred:false,note:''};
+  saveReaderEntry(id,{...entry,...patch});
+}
+function openReaderList(list,resume=false) {
+  const id=readerData.runs[current]?.last;
+  go('urls',{readerFilter:list,includeExcludedUrls:true,urlPrioritySort:'priority',
+    assetType:'',assetHost:'',urlEvidenceFilter:'',urlFunction:'',urlSource:'',filter:'',query:''});
+  if(!resume||id==null) return;
+  const position=matchingTableRowIds().indexOf(id);
+  if(position<0) return;
+  page=Math.floor(position/pageSize)+1;
+  drawRows();
+  const trigger=$('rows').querySelector('.url-row-action[data-row="'+id+'"]');
+  if(trigger){trigger.scrollIntoView({block:'center'});openRow(id,trigger);}
+}
 function overview() {
   const focus=run.archiveRecon?archiveReviewFocus(run.archiveRecon):Array.isArray(run.publicRecords)?publicReviewFocus():reviewFocus();
   const cards=run.archiveRecon?archiveResultCards(run.archiveRecon):Array.isArray(run.publicRecords)?publicResultCards():standardResultCards();
-  return intro('검토 요약')+focus+publicationNote()+resultOverview(cards)+
+  return intro('검토 요약')+focus+'<div class="reader-progress" id="readerProgress">'+readerProgressMarkup()+'</div>'+
+    publicationNote()+resultOverview(cards)+
     '<details class="review-statistics" id="dashboardStatistics"><summary>수집·실행 통계</summary><div></div></details>';
 }
 function renderStatistics(disclosure) {
@@ -2157,37 +2432,22 @@ function reviewStatistics() {
   const types = new Map(Object.entries(run.overviewStats?.reviewStates || {}));
   if (!run.overviewStats) for (const row of run.reviews) types.set(row[1],(types.get(row[1])||0)+1);
   const latest=compared?(run.overviewStats?.recentChanges ?? run.changes.slice(0,6)):[];
-  const summary=run.urlCoverage?.counts;
-  const coverageMetrics=summary&&Number.isSafeInteger(run.urlCoverage.total)&&run.urlCoverage.total>0?
-    '<div class="kpis">'+metric('수집된 고유 URL',run.urlCoverage.total,'개','이번 보고서 전체','urls','url','')+
-    coverageMetric('HTTP 응답 기록','response',summary,run.urlCoverage.total)+
-    coverageMetric(collectionOnly()?'HTTP 요청 생략':'결과 연결 안 됨','unlinked',summary,run.urlCoverage.total)+
-    coverageMetric('제외 규칙 일치','excluded',summary,run.urlCoverage.total)+'</div>':
-    '<div class="kpis">'+
-    metric('서브도메인',run.overviewStats?.assetCount ?? run.assets.length,'개','보고서에 기록된 호스트','assets','asset','')+
-    metric('수집 URL',run.overviewStats?.urlCount ?? run.urls.length,'건',compared?'신규 관측 '+history.added.toLocaleString()+'건':'이번 실행의 기준선','urls','url','green')+
-    metric('HTTP 상태 변경',compared?history.changed:'—',compared?'건':'',compared?'같은 범위의 이전 보고서와 비교':'비교 기준 없음','changes','change','amber')+
-    metric('담당자 검토 묶음',run.overviewStats?.reviewGroupCount ?? run.reviewGroups?.length ?? 0,'개','호스트 · 근거 · 응답 상태','ai','ai','red')+'</div>';
-  return coverageMetrics+
-    '<p class="recon-note">'+escape(historyDescription(history))+' · '+escape(reviewOrigin())+'</p>'+
+  const comparison=inventoryComparison();
+  const compareLabel=comparison?'실행 #'+comparison.previous.runNumber+'와 저장 건수 비교':'이전 실행 비교';
+  const recent=latest.length?'<div class="table-wrap"><table><thead><tr><th>URL</th><th>이전 상태</th><th>현재 상태</th></tr></thead><tbody>'+
+    latest.map((r,i)=>'<tr tabindex="0" data-change="'+i+'"><td class="mono">'+urlLink(r[0])+'</td><td>'+badge(r[1])+'</td><td>'+badge(r[2])+'</td></tr>').join('')+
+    '</tbody></table></div>':'';
+  return coverageCard(run.urlCoverage)+
     '<div class="dashboard-grid"><article class="panel panel-pad">'+hostChart()+'</article>'+
     '<article class="panel panel-pad"><div class="panel-head"><h3>HTTP 응답 분포</h3><button class="link-btn" data-view="urls">URL 목록 ›</button></div>'+
-    chart()+'</article></div>'+executionSummaryCard(run)+coverageCard(run.urlCoverage)+requestLoadPanel(run.requestLoad)+
+    chart()+'</article></div>'+
     '<div class="dashboard-grid"><article class="panel panel-pad"><div class="panel-head"><h3>담당자 검토 현황</h3><button class="link-btn" data-view="ai">검토 목록 ›</button></div><div class="review-stacks">'+
     [...types].map(([k,n])=>'<div class="bar-row"><span>'+escape(labels[k]||k)+'</span><div class="bar-track"><span style="background:var(--blue);width:'+
     (100*n/(run.overviewStats?.reviewCount ?? run.reviews.length))+'%"></span></div><strong>'+n+'</strong></div>').join('')+
     '</div><div class="llm-box">'+icon('ai')+'<div><strong>Halogen · 로컬 AI 검토</strong><small>'+
     escape(reviewOrigin())+
-    '</small></div></div></article><article class="panel table-panel"><div class="panel-head"><h3>HTTP 상태 변경</h3><button class="link-btn" data-view="changes">전체 보기 ›</button></div>'+
-    '<div class="table-wrap"><table><thead><tr><th>URL</th><th>이전 상태</th><th>현재 상태</th></tr></thead><tbody>'+
-    latest.map((r,i)=>'<tr tabindex="0" data-change="'+i+'"><td class="mono">'+urlLink(r[0])+'</td><td>'+badge(r[1])+'</td><td>'+badge(r[2])+'</td></tr>').join('')+
-    (!latest.length?'<tr><td colspan="3" class="empty">'+escape(compared?'기록된 HTTP 상태 변경이 없습니다.':historyDescription(history))+'</td></tr>':'')+'</tbody></table></div></article></div>';
-}
-function coverageMetric(label,key,counts,total) {
-  const count=counts[key];
-  const recorded=Number.isSafeInteger(count)&&count>=0;
-  const hint=recorded?(100*count/total).toLocaleString('ko-KR',{maximumFractionDigits:1})+'% · 고유 URL 기준':'집계 기록 없음';
-  return metric(label,recorded?count:'—',recorded?'개':'',hint,'urls','status','').replace('data-view="urls"','data-url-evidence="'+key+'"');
+    '</small></div></div></article><article class="panel panel-pad"><div class="panel-head"><h3>URL별 변화</h3></div>'+
+    resultNote(historyDescription(history))+resultAction(compareLabel,'data-view="changes"')+recent+'</article></div>';
 }
 function reviewOrigin() {
   const annotated=run.overviewStats?.suggestionCount ?? Object.keys(run.suggestions || {}).length;
@@ -2198,6 +2458,17 @@ function statusDistribution(statuses) {
   return Object.entries(statuses).map(([status,n])=>status+' ('+n.toLocaleString()+')').join(' · ');
 }
 const urlHeaders=['URL','호스트','HTTP 상태','기능','출처','관측 구분','서버','기술','JS 출처','검사 근거'];
+const listHeaders=['URL','취약점 점수','검토 상태','정렬 근거',...urlHeaders.slice(1)];
+const defaultListColumns=[1,2,3,5,6];
+let listColumns=new Set(defaultListColumns);
+function readListPreferences() {
+  return {pageSize,columns:[...listColumns]};
+}
+function applyListPreferences(value) {
+  if(pageSizes.includes(value?.pageSize)) pageSize=value.pageSize;
+  if(Array.isArray(value?.columns) && value.columns.length<listHeaders.length &&
+    value.columns.every(i=>Number.isInteger(i)&&i>0&&i<listHeaders.length)) listColumns=new Set(value.columns);
+}
 function urlFunctionLabel(value) {
   const label=String(value??'').trim();
   return label.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u,'').replace(/\s*\((?:Admin|Auth|Money|File|Object|Others)\)$/i,'')||label;
@@ -2425,9 +2696,18 @@ function makeTable() {
       }
       return {headers:['호스트','관측 근거','현재 HTTP 상태','대표 URL','URL 수','담당자 판정'],rows,groupIndex,filter:2};
     }
-    case 'runs': return {headers:['실행 시각','호스트','URL','이전 실행과 비교'],rows:reports.map(r=>[dateLabel(r),r.overviewStats?.assetCount??r.assets.length,r.overviewStats?.urlCount??r.urls.length,historyDescription(r.historyComparison)])};
+    case 'runs': return {headers:['실행 시각','호스트','URL','URL별 변화'],rows:reports.map(r=>[dateLabel(r),r.overviewStats?.assetCount??r.assets.length,r.overviewStats?.urlCount??r.urls.length,historyDescription(r.historyComparison)])};
     case 'extra': return run.extra[extraIndex] || {headers:['표'],rows:[]};
   }
+}
+function listDisplay() {
+  const sizes=pageSizes.map(n=>'<option value="'+n+'"'+(n===pageSize?' selected':'')+'>'+n+'건</option>');
+  const columns=listHeaders.map((label,i)=>i===0?'':'<label><input type="checkbox" data-list-column="'+i+'"'+
+    (listColumns.has(i)?' checked':'')+'>'+escape(label)+'</label>');
+  return '<details id="listDisplay" class="list-display"><summary>표시 설정 · 페이지 크기와 열</summary>'+
+    '<label>페이지당 <select id="listPageSize" class="select">'+sizes.join('')+'</select></label>'+
+    '<fieldset><legend>표시할 열</legend>'+columns.join('')+'</fieldset>'+
+    '<button class="link-btn" id="restoreListDisplay" type="button">기본 표시로 복원</button></details>';
 }
 function toolbar() {
   const facets=view==='urls'?urlFilterFacets():null;
@@ -2439,18 +2719,19 @@ function toolbar() {
     (facets?assetTypePicker(option)+urlSourcePicker(table.sourceIndex,option):'')+
     (facets?'<select class="select" id="urlFunction" aria-label="기능">'+option('','전체 기능',urlFunction)+
       facets.functions.map(value=>option(value,urlFunctionLabel(value),urlFunction)).join('')+'</select>':'')+
+    (facets?readerFilterSelect():'')+
     (view==='ai'?'<select class="select" id="reviewScope" aria-label="담당자 검토 범위">'+scopes.map(([v,l])=>option(v,l,reviewScope)).join('')+'</select>':'')+
     (values.length?'<select class="select" id="filter" aria-label="'+(view==='urls'?'HTTP 상태':'목록 필터')+'">'+option('',view==='urls'?'전체 상태':'전체',filter)+
       (view==='urls'&&values.some(v=>!v)?option('상태 없음','상태 없음',filter):'')+values.filter(Boolean).map(v=>option(v,v,filter)).join('')+'</select>':'')+
     (facets?'<select class="select" id="urlPrioritySort" aria-label="URL 정렬">'+
       option('priority','검토 우선순위순',urlPrioritySort)+option('name-asc','이름순 ↑',urlPrioritySort)+
-      option('name-desc','이름순 ↓',urlPrioritySort)+'</select><label class="url-excluded" id="urlExcludedOption"'+
-      (urlPrioritySort==='priority'?'':' hidden')+'><input id="includeExcludedUrls" type="checkbox"'+
+      option('name-desc','이름순 ↓',urlPrioritySort)+'</select><label class="url-excluded" id="urlExcludedOption">'+
+      '<input id="includeExcludedUrls" type="checkbox"'+
       (includeExcludedUrls?' checked':'')+'>제외 항목 포함</label>':
       '<button id="sort" class="select">'+(descending?'이름순 ↓':'이름순 ↑')+'</button>')+
     (view==='urls'?'<button id="downloadFilteredUrls" class="select" title="필터에 맞는 모든 페이지의 호스트·HTTP 상태별 URL 수를 저장합니다.">호스트·상태 요약 CSV</button>':'')+'</div>'+
     (facets&&assetType==='custom-extension'?assetExtensionForm():'')+
-    (view==='urls'&&(assetHost||urlEvidenceFilter)?'<p class="url-host-filter">'+escape([assetHost,coverageLabelsFor()[urlEvidenceFilter]].filter(Boolean).join(' · '))+' <button class="link-btn" id="clearUrlContext">조건 해제</button></p>':'');
+    (facets?listDisplay():'');
 }
 function assetTypePicker(option) {
   const {groups,extensions}=urlFileFacets();
@@ -2479,11 +2760,12 @@ function matchingTableRowIds() {
     if(!priority) ids.sort((a,b)=>collator.compare(table.rows[a][0],table.rows[b][0])||a-b);
     sortedTable={table,priority,ids};matchedTable=null;
   }
-  const matchKey=JSON.stringify([key,filter,assetHost,urlEvidenceFilter,urlFunction,urlSource,includeExcludedUrls]);
+  const matchKey=JSON.stringify([key,filter,assetHost,urlEvidenceFilter,urlFunction,urlSource,includeExcludedUrls,readerFilter]);
   if(matchedTable?.key!==matchKey) {
     const ids=sortedTable.ids.filter(id=>{
       const row=table.rows[id];
-      if(priority&&!includeExcludedUrls&&urlEvidenceKey(row[2])==='excluded'&&!findings.has(row[0])) return false;
+      if(view==='urls'&&!includeExcludedUrls&&urlEvidenceKey(row[2])==='excluded'&&!verifiedByUrl().has(row[0])) return false;
+      if(view==='urls'&&readerFilter&&!matchesReaderFilter(row)) return false;
       return (!filter||(row[table.filter]||(view==='urls'?'상태 없음':''))===filter) &&
         (view!=='urls'||((!assetHost||row[1]===assetHost) &&
           (!urlEvidenceFilter||urlEvidenceKey(row[2])===urlEvidenceFilter) &&
@@ -2496,6 +2778,41 @@ function matchingTableRowIds() {
     matchedTable={key:matchKey,ids};
   }
   return matchedTable.ids;
+}
+function listFilters(total) {
+  const selectedLabel=id=>$(id)?.selectedOptions?.[0]?.textContent||'';
+  const filters=[query.trim()?'검색어 적용':'',filter];
+  if(view==='urls') {
+    filters.push(assetHost,coverageLabelsFor()[urlEvidenceFilter],
+      assetType==='custom-extension'&&assetExtension?'.'+assetExtension:assetType&&selectedLabel('assetType'),
+      urlSource&&selectedLabel('urlSource'),urlFunction&&urlFunctionLabel(urlFunction),
+      readerFilterLabel(),includeExcludedUrls?'제외 항목 포함':'');
+  }
+  if(view==='ai'&&reviewScope!=='all') filters.push(selectedLabel('reviewScope'));
+  const chips=filters.filter(Boolean).map(label=>'<span>'+escape(label)+'</span>').join('');
+  if(view!=='urls'&&!chips) return '';
+  return '<div class="list-filters" aria-label="현재 목록 조건"><strong>'+total.toLocaleString('ko-KR')+'건</strong>'+chips+
+    (view==='urls'&&(assetHost||urlEvidenceFilter)?'<button class="link-btn" id="clearUrlContext">호스트·근거 해제</button>':'')+
+    (chips?'<button class="link-btn" type="button" id="resetListFilters">필터 초기화</button>':'')+'</div>';
+}
+function resetListFilters() {
+  clearTimeout(tableSearchTimer);
+  query='';filter='';page=1;
+  if(view==='urls') {
+    assetType='';assetExtension='';assetHost='';urlEvidenceFilter='';urlSource='';urlFunction='';
+    readerFilter='';includeExcludedUrls=false;
+  }
+  if(view==='ai'&&reviewScope!=='all') {reviewScope='all';selected.clear();}
+  render();
+  $('search')?.focus();
+}
+function updateListSize(size) {
+  if(!pageSizes.includes(size)) return;
+  const first=(page-1)*pageSize;
+  pageSize=size;
+  page=Math.floor(first/pageSize)+1;
+  saveViewerPreferences();
+  drawRows();
 }
 function tablePage(total,requested) {
   const pages=Math.max(1,Math.ceil(total/pageSize));
@@ -2533,27 +2850,30 @@ function drawRows() {
   const {start,end}=pagination;
   const assetRows=view==='urls', reverse=assetRows?urlPrioritySort==='name-desc':descending;
   const visible=reverse?matches.slice(Math.max(0,matches.length-end),matches.length-start).reverse():matches.slice(start,end);
-  const headers=assetRows?[table.headers[0],'취약점 점수','검토 상태','정렬 근거',...table.headers.slice(1)]:table.headers;
-  $('rows').innerHTML='<div class="table-wrap"><table><thead><tr>'+(view==='ai'?'<th>인계</th>':'')+
-    headers.map(h=>'<th>'+escape(h)+'</th>').join('')+(assetRows?'<th>근거</th>':'')+'</tr></thead><tbody>'+visible.map(id=>{
+  const summary=listFilters(matches.length);
+  if(!visible.length) {
+    const message=view==='ai'&&reviewScope==='active'?'배정·판정·메모가 있는 기록 중 현재 조건과 일치하는 항목이 없습니다.':
+      view==='secrets'?'현재 검색·필터 조건과 일치하는 탐지 기록이 없습니다.':'현재 조건에 맞는 항목이 없습니다.';
+    $('rows').innerHTML=summary+'<p class="empty" role="status" id="pageRange">'+message+'</p>';
+    return;
+  }
+  const headers=assetRows?listHeaders:table.headers;
+  const shown=i=>!assetRows||i===0||listColumns.has(i);
+  $('rows').innerHTML=summary+'<div class="table-wrap"><table><thead><tr>'+(view==='ai'?'<th>인계</th>':'')+
+    headers.map((h,i)=>shown(i)?'<th scope="col">'+escape(h)+'</th>':'').join('')+(assetRows?'<th>근거</th>':'')+'</tr></thead><tbody>'+visible.map(id=>{
     const original=table.rows[id], group=table.groupIndex?.[id];
     const findings=assetRows?verifiedByUrl().get(original[0]):null;
     const reason=assetRows?urlPriorityReason(original,findings):'', state=assetRows?urlReviewState(original[0]):'';
     const row=assetRows?urlColumns(original):original;
     if(assetRows) row.splice(1,0,findings?findings[0].cvssScore.toFixed(1):'미산정',state,reason);
-    const functionBadge=assetRows?urlFunctionLabel(original[3]):'';
     return '<tr tabindex="0" data-row="'+id+'">'+(view==='ai'?'<td><input type="checkbox" data-select="'+group+'" aria-label="인계에 포함" '+(selected.has(group)?'checked':'')+'></td>':'')+
-    row.map((v,i)=>'<td>'+(i===1&&findings?'<button type="button" class="link-btn" data-row="'+id+
+    row.map((v,i)=>!shown(i)?'':'<td'+(assetRows&&i?' data-label="'+escape(headers[i])+'"':'')+'>'+(i===1&&findings?'<button type="button" class="link-btn" data-row="'+id+
       '" data-score-evidence aria-label="CVSS '+escape(v)+'점 근거 보기">'+escape(v)+'</button>':
       headers[i]?.includes('상태')?badge(v):urlLink(v|| (v===0?'0':'—')))+
-      (assetRows&&i===0?'<small class="url-priority-mobile">'+escape(state)+' · '+escape(reason)+'</small>':'')+
-      (i===0&&functionBadge?'<span class="url-function-badge">'+escape(functionBadge)+'</span>':'')+
+      (assetRows&&i===0?readerBadge(original):'')+
       (view==='risk'&&i===1?'<small class="candidate-meta">묶음 '+(group+1)+(candidateAiNotes(group).length?' · AI 메모':'')+'</small>':'')+'</td>').join('')+
     (assetRows?'<td><button type="button" class="link-btn url-row-action" data-row="'+id+'">근거 보기</button></td>':'')+'</tr>';
     }).join('')+
-    (!visible.length?'<tr><td colspan="'+(headers.length+(view==='ai'||assetRows?1:0))+'" class="empty">'+
-      (view==='ai'&&reviewScope==='active'?'담당자 배정·판정·메모가 있는 기록이 없습니다. 전체 검토 기록을 선택하면 모든 URL을 볼 수 있습니다.':
-       view==='secrets'?'현재 검색·필터 조건과 일치하는 탐지 기록이 없습니다.':'표시할 항목이 없습니다.')+'</td></tr>':'')+
     '</tbody></table></div>'+tablePagination(pagination);
 }
 function reviewObservation(item) {
@@ -2624,7 +2944,7 @@ function captureRate(captured,assigned,partial) {
   return display.toLocaleString('ko-KR',{maximumFractionDigits:2})+(partial?'% 이상':'%');
 }
 function captureComparisonReason(snapshot,prior) {
-  if(!prior) return '비교할 이전 보고서가 없습니다.';
+  if(!prior) return '이 HTML에 이전 촬영 집계가 포함되지 않았습니다.';
   if(prior.reportStage==='recovered') return '이전 자료는 저장된 URL·HTTP로 복구한 기본 보고서입니다.';
   if(prior.reportStage==='preliminary') return '이전 자료는 기본 보고서로 촬영 집계가 끝나지 않았습니다.';
   if(!snapshot.scope?.length||JSON.stringify([...new Set(snapshot.scope)].sort())!==
@@ -2640,8 +2960,7 @@ function captureComparisonReason(snapshot,prior) {
     return '두 실행의 시간 순서를 확인할 수 없습니다.';
   return '';
 }
-function captureMetrics(groups,expectedGroups) {
-  if(!groups.length) return Array(9).fill('미기록');
+function captureTotals(groups) {
   const totals={assigned:0,captured:0,failed:0,unconfirmed:0,unrecorded:0,unknown:0,retried:0,elapsed:0};
   for(const group of groups) {
     totals.assigned+=group.assigned;
@@ -2653,6 +2972,11 @@ function captureMetrics(groups,expectedGroups) {
       totals.unknown+=group.assigned;
     }
   }
+  return totals;
+}
+function captureMetrics(groups,expectedGroups) {
+  if(!groups.length) return Array(9).fill('미기록');
+  const totals=captureTotals(groups);
   const known=totals.assigned===0||totals.assigned>totals.unknown;
   const observed=n=>known?captureNumber(n):'미기록';
   let rate=captureRate(known?totals.captured:null,totals.assigned,totals.unknown>0);
@@ -2700,7 +3024,7 @@ function captureStatusPanel(snapshot,prior) {
       }
     }
   }
-  let notice=reason||'비교한 이전 실행 '+dateLabel(prior);
+  let notice=reason?'촬영 결과 비교 · '+reason:'비교한 이전 실행 '+dateLabel(prior);
   if(!reason&&!previousGroups.size) notice+=' · 작업별 촬영 집계 미기록';
   return head+reconTable(['실행','기록된 작업',...headers],totals)+
     '<p>확인 촬영률은 종료 시 확인된 성공 수를 기록된 작업의 배정 URL 수로 나눈 값입니다. DB를 확인할 수 없는 작업이 있으면 확인된 성공만으로 계산한 하한을 표시합니다. 작업 집계 자체가 빠지면 해당 작업의 배정 수도 알 수 없습니다. 촬영 시간은 가장 오래 촬영한 작업을 기준으로 하며 러너 준비 시간은 제외합니다.</p>'+
@@ -2791,26 +3115,36 @@ function render() {
   else if (view==='featureDiscovery') body=featureDiscoveryOverview();
   else if (view==='features') body=featureOverview();
   else if (view==='gallery') body=intro(title)+captureStatusPanel(run,reports[current+1])+gallery();
-  else if (view==='settings') body=intro(title)+'<div class="panel settings-panel"><div class="settings-row"><b>화면 테마</b><div class="segmented"><button data-theme="light">라이트</button><button data-theme="dark">다크</button></div></div></div>';
+  else if (view==='settings') body=intro(title)+viewerSettings();
   else {
     body=intro(title,view==='ai'?reviewOrigin():view==='risk'?'수집된 기록에서 일치한 규칙입니다. 묶음을 열어 근거를 확인하세요.':
       view==='exclusions'?'검사 제외 규칙과 일치한 기록입니다.':view==='secrets'?'저장된 탐지기 결과와 검증 상태를 확인합니다.':'');
-    if(view==='changes') {
-      body+='<p class="recon-note">'+escape(historyDescription(run.historyComparison))+'</p>';
-      if(run.screenshotProgress) body+=captureStatusPanel(run,reports[current+1]);
+    if((view==='changes'||view==='runs')&&!run.archiveRecon&&!Array.isArray(run.publicRecords)) {
+      body+='<section class="history-summary">'+historyResult(run.historyComparison)+'</section>';
     }
+    if(view==='changes'&&run.screenshotProgress) body+=captureStatusPanel(run,reports[current+1]);
     if(view==='runs') body+='<div class="report-actions">'+(reports.length>1?runPicker():'<span>보고서 1개 · '+escape(dateLabel(run))+'</span>')+'</div>'+
       (!run.archiveRecon?executionSummaryCard(run)+requestLoadPanel(run.requestLoad):'');
     if(view==='urls') body+=sourceSummary(table.sourceIndex);
     if(view==='scope') body+='<p class="recon-note">등록 범위 '+run.scope.length.toLocaleString('ko-KR')+'개 · 발견된 호스트 수와 구분합니다.</p>'+
       '<div class="report-actions"><button id="downloadScope" class="select">대상별 통계 CSV</button><button id="downloadRaw" class="select">원본 표 JSON</button></div>';
     if(view==='risk'&&table.rows.length) body+=candidateAiPanel(table.groupIndex);
-    if(candidateView()) body+='<div class="report-actions"><button id="downloadCandidates" class="select"'+(table.rows.length?'':' disabled')+'>이 탭의 원본 근거 CSV</button></div>';
+    if(candidateView()&&table.rows.length) body+='<div class="report-actions"><button id="downloadCandidates" class="select">이 탭의 원본 근거 CSV</button></div>';
     if(view.startsWith('archive')) body+=archiveContext(view,run.archiveRecon);
     if (view==='extra' && run.extra.length) body+='<select class="select summary-select" id="extra" aria-label="원본 표 선택">'+run.extra.map((t,i)=>'<option value="'+i+'" '+(i===extraIndex?'selected':'')+'>'+escape(t.title)+'</option>').join('')+'</select>';
+    if(table&&!table.rows.length&&!(view==='urls'&&(run.urls?.length||run.scripts?.length))&&
+      !(view==='ai'&&run.reviewGroups?.length)) {
+      body+='<div class="panel empty" role="status">이 보고서에 저장된 '+escape(title)+' 항목이 없습니다.</div>';
+      table=null;
+    }
     if(table) body+='<article class="panel">'+toolbar()+'<div id="rows"></div>'+(view==='ai'?'<div class="handoff"><label>선택한 묶음의 인계 초안<textarea id="draft" readonly rows="4"></textarea></label></div>':'')+'</article>';
   }
   $('content').innerHTML=body;
+  if(view==='settings'||view==='runs') {
+    const actions=$('content').querySelector(view==='settings'?'.settings-panel':'.report-actions');
+    const button='<button class="select" type="button" id="previewSharedSummary" aria-haspopup="dialog">공유용 요약 미리보기</button>';
+    actions?.insertAdjacentHTML('beforeend',view==='settings'?'<div class="settings-row"><b>개인정보 가리기</b>'+button+'</div>':button);
+  }
   if(view==='dashboard') {
     const disclosure=$('dashboardStatistics');
     disclosure.ontoggle=()=>renderStatistics(disclosure);
@@ -2850,6 +3184,7 @@ function go(key, patch=null, remember=true) {
   view=reportMenus().some(([id])=>id===key)?key:'dashboard';
   ({page,query,filter,descending}=viewState.get(view)||{page:1,query:'',filter:'',descending:false});
   if(patch) {
+    if(key==='urls') readerFilter=patch.readerFilter||'';
     if(['priority','name-asc','name-desc'].includes(patch.urlPrioritySort)) urlPrioritySort=patch.urlPrioritySort;
     if(typeof patch.includeExcludedUrls==='boolean') includeExcludedUrls=patch.includeExcludedUrls;
     if('assetType' in patch) assetType=patch.assetType;
@@ -2866,17 +3201,19 @@ function go(key, patch=null, remember=true) {
 }
 function chooseRun(i, destination=view) {
   if(!Number.isInteger(i)||!reports[i]) return;
+  readerFilter='';
   current=i;selected.clear();extraIndex=0;viewState.clear();
   reviewScope='active';assetType='';assetExtension='';assetHost='';urlEvidenceFilter='';urlFunction='';urlSource='';
   urlPrioritySort='priority';includeExcludedUrls=false;
   indexRun();go(destination,null,false);
 }
 let detailBack=null;
-function detail(headers, row, trigger, notes='') {
+function detail(headers, row, trigger, notes='', urlSummary='') {
   const fields = [], missing = [];
   let address = '';
   headers.forEach((label,i)=>{
     const value = String(row[i] ?? '');
+    if(urlSummary && (label==='HTTP 상태'||label==='검사 근거')) return;
     if (!value.trim()) {
       missing.push('<li>'+escape(label)+'</li>');
       return;
@@ -2895,7 +3232,7 @@ function detail(headers, row, trigger, notes='') {
   const empty = missing.length ? '<details class="detail-missing"><summary>미기록 항목 '+missing.length+'개</summary><ul>'+missing.join('')+'</ul></details>' : '';
   const body = $('detailBody');
   $('detailContext').textContent = $('pageTitle').textContent;
-  body.innerHTML = address+'<dl class="detail-fields">'+fields.join('')+'</dl>'+empty+notes;
+  body.innerHTML = urlSummary+address+'<dl class="detail-fields">'+fields.join('')+'</dl>'+empty+notes;
   if(!recordWindow.open) {
     savedFocus = trigger;
     trigger.focus({preventScroll:true});
@@ -2903,6 +3240,18 @@ function detail(headers, row, trigger, notes='') {
     recordWindow.showModal();
   } else if(!urlCursor) $('closeDetail').focus({preventScroll:true});
   body.scrollTop = 0;
+}
+function urlEvidenceSummary(status, findings) {
+  const raw=String(status??'').trim();
+  const observation=!raw?'HTTP 상태 미기록':urlEvidenceKey(raw)==='response'?
+    'HTTP '+escape(raw)+' 응답 확인':escape(urlEvidence(raw))+' · 원본 표기 '+escape(raw);
+  let score='미산정 · 점수와 근거를 갖춘 확정 기록이 없습니다.';
+  if(findings?.length){
+    const label=findings.length>1?'최고 CVSS ':'CVSS ';
+    score=label+findings[0].cvssScore.toFixed(1)+'점 · 확정 기록 '+findings.length+'건';
+  }
+  return '<dl class="url-evidence-summary" aria-label="URL 검토 근거"><div><dt>검사 근거</dt><dd>'+observation+
+    '</dd></div><div><dt>취약점 점수</dt><dd>'+score+'</dd></div></dl>';
 }
 function openUrlDetail(url, trigger, fallback=null, related=[]) {
   urlIndex ??= new Map(run.urls.map(row=>[row[0],row]));
@@ -2923,7 +3272,8 @@ function openUrlDetail(url, trigger, fallback=null, related=[]) {
   const cues=[['규칙 근거',[...(urlCandidates.get(url)||[])].join(' · ')],['판정',labels[review?.[1]||item?.state]||review?.[1]||item?.state],
     ['담당자',review?.[2]||item?.owner],['메모',review?.[3]||item?.note],['이력',history],
     ['저장된 AI 안내',(run.suggestions?.[url]||[]).join(' · ')],...related];
-  const notes=findingEvidence(verifiedByUrl().get(url))+'<dl class="detail-fields">'+cues.filter(([,v])=>v).map(([k,v])=>
+  const findings=verifiedByUrl().get(url);
+  const notes=findingEvidence(findings)+'<dl class="detail-fields">'+cues.filter(([,v])=>v).map(([k,v])=>
     '<div class="detail-field"><dt>'+escape(k)+'</dt><dd>'+escape(v)+'</dd></div>').join('')+'</dl>';
   const parent=recordWindow.open&&!detailBack&&!urlCursor;
   if(parent) {
@@ -2935,7 +3285,9 @@ function openUrlDetail(url, trigger, fallback=null, related=[]) {
   const actions='<div class="detail-related">'+(detailBack?'<button type="button" class="link-btn" id="detailBack">묶음으로 돌아가기</button>':'')+
     '<button type="button" class="link-btn" data-copy-url="'+escape(url)+'">URL 복사</button>'+
     '<span id="copyStatus" role="status"></span></div>';
-  detail(row?urlHeaders:['URL','HTTP 상태'],row?urlColumns(row):[url,item?.after||''],trigger,notes+actions);
+  const status=row?row[2]:item?.after;
+  detail(row?urlHeaders:['URL','HTTP 상태'],row?urlColumns(row):[url,status],trigger,notes+actions,
+    urlEvidenceSummary(status,findings)+readerEntryMarkup(row));
 }
 function beginUrlNavigation(id){
   const ids=matchingTableRowIds(), index=ids.indexOf(id);
@@ -3141,16 +3493,28 @@ function closeDetail() {
   $('detailOverlay').close();
   document.documentElement.classList.remove('record-open');
   if(urlCursor){
-    const id=currentEvidenceId(), moved=id!==urlCursor.initialId;
-    const destination=Math.floor(urlCursor.position/pageSize)+1;
+    let id=currentEvidenceId(), position=urlCursor.position;
+    const moved=id!==urlCursor.initialId;
+    // A filtered list can shrink when a record is read, held or unstarred.
+    // Keep dialog navigation stable until close, then focus the nearest remaining row.
+    if(readerRowsChanged&&readerFilter) {
+      const ids=matchingTableRowIds(), index=ids.indexOf(id);
+      if(index>=0) position=urlCursor.reverse?ids.length-1-index:index;
+      else {
+        position=Math.max(0,Math.min(position,ids.length-1));
+        id=ids[urlCursor.reverse?ids.length-1-position:position];
+      }
+    }
+    const destination=Math.floor(position/pageSize)+1;
     urlCursor=null;
     $('evidenceNavigation').remove();
-    if(page!==destination){page=destination;drawRows();}
+    if(page!==destination||readerRowsChanged){page=destination;drawRows();}
     if(moved||!savedFocus?.isConnected){
-      savedFocus=$('rows').querySelector('.url-row-action[data-row="'+id+'"]');
+      savedFocus=$('rows').querySelector('.url-row-action[data-row="'+id+'"]')||$('readerFilter');
       savedFocus?.scrollIntoView({block:'nearest',inline:'nearest'});
     }
   }
+  readerRowsChanged=false;
   if (savedFocus?.isConnected) savedFocus.focus({preventScroll:true});
   savedFocus = null;
   detailBack=null;
@@ -3169,16 +3533,29 @@ recordWindow.onpointercancel = ()=>{ backdropPress = false; };
 function theme(value, remember=true) {
   document.documentElement.dataset.theme=value;
   $('themeToggle').innerHTML=icon(value==='light'?'moon':'sun');
-  if (remember) { try { localStorage.setItem('passive-report-theme',value); } catch {} }
+  if (remember) saveViewerPreferences();
 }
 document.addEventListener('change',e=>{
+  if(e.target.id==='readerFilter') {
+    clearTimeout(tableSearchTimer);readerFilter=e.target.value;page=1;render();$('readerFilter').focus();
+    return;
+  }
+  if(e.target.id==='readerState') {editReaderEntry({state:e.target.value});return;}
   if(e.target.id==='runSelect') chooseRun(Number(e.target.value));
   if(e.target.hasAttribute('data-load-interval')){
     const panel=e.target.closest('[data-load-series]');
     panel.querySelector('[data-load-timeline]').innerHTML=loadTimeSeries(run.requestLoad,Number(e.target.value));
   }
   if(e.target.id==='urlPrioritySort'){
-    urlPrioritySort=e.target.value;page=1;$('urlExcludedOption').hidden=urlPrioritySort!=='priority';drawRows();
+    urlPrioritySort=e.target.value;page=1;drawRows();
+  }
+  if(e.target.id==='listPageSize') updateListSize(Number(e.target.value));
+  if(e.target.hasAttribute('data-list-column')){
+    const index=Number(e.target.dataset.listColumn);
+    if(e.target.checked) listColumns.add(index);
+    else listColumns.delete(index);
+    saveViewerPreferences();
+    drawRows();
   }
   if(e.target.id==='includeExcludedUrls'){includeExcludedUrls=e.target.checked;page=1;drawRows();}
   if(e.target.id==='filter'){
@@ -3201,6 +3578,11 @@ document.addEventListener('change',e=>{
   }
 });
 document.addEventListener('input',e=>{
+  if(e.target.id==='readerNote') {
+    editReaderEntry({note:e.target.value});
+    updateReaderNoteLabel();
+    return;
+  }
   if(e.target.id!=='search') return;
   query=e.target.value;page=1;clearTimeout(tableSearchTimer);
   tableSearchTimer=setTimeout(drawRows,100);
@@ -3245,8 +3627,8 @@ function scopeCSV() {
   const {headers,rows}=scopeTable();
   return reportCSV([headers,...rows]);
 }
-function filteredUrlSummaryCSV(rows, ids) {
-  const groups=new Map();
+function filteredUrlSummaryCSV(rows, ids, hideHosts=false) {
+  const groups=new Map(), aliases=new Map();
   for(const id of ids) {
     const row=rows[id];
     let host='호스트 미확인';
@@ -3254,6 +3636,10 @@ function filteredUrlSummaryCSV(rows, ids) {
       const parsed=new URL(row[0]);
       if(['https:','http:'].includes(parsed.protocol)&&parsed.hostname) host=parsed.hostname;
     } catch {}
+    if(hideHosts && host!=='호스트 미확인') {
+      if(!aliases.has(host)) aliases.set(host,'호스트 '+(aliases.size+1));
+      host=aliases.get(host);
+    }
     const status=/^[1-5][0-9]{2}$/.test(row[2])?String(row[2]):urlEvidence(row[2])||coverageLabels.unknown;
     const key=JSON.stringify([host,status]);
     if(!groups.has(key)) groups.set(key,[host,status,0]);
@@ -3261,6 +3647,65 @@ function filteredUrlSummaryCSV(rows, ids) {
   }
   const summary=[...groups.values()].sort((a,b)=>collator.compare(a[0],b[0])||collator.compare(a[1],b[1]));
   return reportCSV([['호스트','HTTP 상태 또는 확인 근거','URL 수'],...summary]);
+}
+// Use only aggregates and fixed labels. Input headers, free text and filenames can contain private data.
+function sharedSummaryCSV() {
+  const metrics=[['항목','건수']];
+  if(run.archiveRecon) {
+    const data=run.archiveRecon;
+    for(const [label,items] of [['자산',data.scope?.assets],['경로',data.paths],['출처',data.sources]]) {
+      if(Array.isArray(items)) metrics.push([label,items.length]);
+    }
+  } else if(Array.isArray(run.publicRecords)) {
+    metrics.push(['출처',run.publicRecords.length],['원본 표',run.extra?.length??0]);
+  } else {
+    const counts=inventoryCounts();
+    metrics.push(['고유 URL',counts.total],['HTTP 응답 URL',counts.response]);
+    const coverage=run.urlCoverage?.counts;
+    for(const key of ['unlinked','excluded']) {
+      if(Number.isSafeInteger(coverage?.[key])&&coverage[key]>=0) metrics.push([coverageLabelsFor()[key],coverage[key]]);
+    }
+  }
+  return reportCSV(metrics);
+}
+function maskedTableSizes(tables) {
+  return JSON.stringify(tables.map((entry,i)=>({table:i+1,rows:entry.rows.length,columns:entry.headers.length})),null,2);
+}
+function previewExport(name, masked, original) {
+  const dialog=document.createElement('dialog');
+  dialog.id='exportPreview';
+  dialog.className='detail-window';
+  dialog.setAttribute('aria-labelledby','exportTitle');
+  const extension=name.endsWith('.json')?'JSON':'CSV';
+  const clipped=masked.length>2400;
+  dialog.innerHTML='<header class="detail-head"><h2 id="exportTitle">공유용 '+extension+' 미리보기</h2></header>'+
+    '<section class="detail-body"><p id="exportExplain" role="status"></p>'+
+    '<pre tabindex="0" aria-label="저장할 요약"></pre>'+
+    (original?'<label><input id="exportOriginal" type="checkbox" autocomplete="off">주소나 개인정보가 포함될 수 있는 원본으로 저장</label>':'')+
+    '<div class="report-actions"><button type="button" class="select" id="cancelExport">취소</button>'+
+    '<button type="button" class="focus-primary" id="saveExport"></button></div></section>';
+  const preview=dialog.querySelector('pre'), option=dialog.querySelector('#exportOriginal');
+  const explain=dialog.querySelector('#exportExplain'), save=dialog.querySelector('#saveExport');
+  preview.textContent=masked.slice(0,2400)+(clipped?'\n…':'');
+  function update(){
+    const raw=Boolean(option?.checked);
+    explain.textContent=raw?'원본 파일에는 가리기가 적용되지 않습니다. 미리보기에서는 원본을 숨깁니다.':
+      '주소, 호스트명, 개인 메모와 원문을 제외한 집계입니다.'+(clipped?' 처음 일부만 표시합니다.':'');
+    preview.hidden=raw;
+    save.textContent=raw?'원본 '+extension+' 저장':'공유용 '+extension+' 저장';
+  }
+  if(option) option.onchange=update;
+  dialog.querySelector('#cancelExport').onclick=()=>dialog.close();
+  dialog.onclose=()=>dialog.remove();
+  save.onclick=()=>{
+    const raw=option?.checked;
+    downloadReportData(raw?name:'공유용_'+name,raw?original():masked,
+      extension==='JSON'?'application/json':'text/csv;charset=utf-8');
+    dialog.close();
+  };
+  document.body.append(dialog);
+  update();
+  dialog.showModal();
 }
 async function copyReportUrl(url) {
   const state=$('copyStatus');
@@ -3280,6 +3725,12 @@ document.addEventListener('click',e=>{
   if(e.target.closest('a[href]'))return;
   const target=e.target.closest('button,[data-row],[data-change],input,#detailOverlay');
   if(!target || target.matches('input'))return;
+  if(target.id==='readerResume') {openReaderList('',true);return;}
+  if(target.dataset.readerList) {openReaderList(target.dataset.readerList);return;}
+  if(target.id==='readerStar') {
+    const on=target.getAttribute('aria-pressed')!=='true';
+    editReaderEntry({starred:on});updateReaderStar(on);return;
+  }
   if(target.id==='startUrlReview') {
     go('urls',{assetType:'',assetHost:'',urlEvidenceFilter:'',urlFunction:'',urlSource:'',filter:'',query:'',
       urlPrioritySort:'priority',includeExcludedUrls:false});
@@ -3303,7 +3754,7 @@ document.addEventListener('click',e=>{
   if(target.dataset.hostUrls!==undefined){go('urls',{filter:'',assetHost:target.dataset.hostUrls,assetType:'',urlEvidenceFilter:'',urlFunction:'',urlSource:'',query:''});return;}
   if(target.dataset.urlDetail!==undefined){openUrlDetail(target.dataset.urlDetail,target);return;}
   if(target.dataset.copyUrl!==undefined){copyReportUrl(target.dataset.copyUrl);return;}
-  if(target.dataset.view){go(target.dataset.view,target.closest('#resultsOverview')?{filter:'',query:''}:null);return;}
+  if(target.dataset.view){go(target.dataset.view,target.closest('#resultsOverview')?{filter:target.dataset.historyKind||'',query:''}:null);return;}
   if(target.dataset.theme){theme(target.dataset.theme);return;}
   if(target.dataset.memberPage!==undefined){showGroupMembers(Number($('groupMembers').dataset.groupId),Number(target.dataset.memberPage));return;}
   if(target.dataset.row!==undefined){openRow(Number(target.dataset.row),target);return;}
@@ -3326,14 +3777,32 @@ document.addEventListener('click',e=>{
       break;
     }
     case 'clearUrlContext':assetHost='';urlEvidenceFilter='';page=1;render();$('search').focus();break;
-    case 'downloadCandidates':downloadReportData(view==='exclusions'?'검사_제외.csv':'규칙_일치.csv',candidateRawCSV(),'text/csv;charset=utf-8');break;
-    case 'downloadFilteredUrls': {
-      const ids=matchingTableRowIds();
-      if(ids.length) downloadReportData('URL_호스트_상태_요약.csv',filteredUrlSummaryCSV(table.rows,ids),'text/csv;charset=utf-8');
+    case 'resetListFilters':resetListFilters();break;
+    case 'restoreListDisplay': {
+      listColumns=new Set(defaultListColumns);
+      updateListSize(30);
+      $('listDisplay').outerHTML=listDisplay();
+      $('listDisplay').open=true;
+      $('restoreListDisplay').focus({preventScroll:true});
       break;
     }
-    case 'downloadScope':downloadReportData('대상별_통계.csv',scopeCSV(),'text/csv;charset=utf-8');break;
-    case 'downloadRaw':downloadReportData('보고서_원본_표.json',JSON.stringify(run.extra,null,2),'application/json');break;
+    case 'previewSharedSummary':previewExport('보고서_요약.csv',sharedSummaryCSV());break;
+    case 'downloadCandidates': {
+      const groups=candidateGroupIndices();
+      const count=new Set(groups.flatMap(id=>run.riskGroups[id].rows)).size;
+      previewExport(view==='exclusions'?'검사_제외.csv':'규칙_일치.csv',
+        reportCSV([['묶음 수','원본 기록 수'],[groups.length,count]]),candidateRawCSV);
+      break;
+    }
+    case 'downloadFilteredUrls': {
+      const ids=matchingTableRowIds();
+      const rows=table.rows;
+      if(ids.length) previewExport('URL_호스트_상태_요약.csv',filteredUrlSummaryCSV(rows,ids,true),()=>filteredUrlSummaryCSV(rows,ids));
+      break;
+    }
+    case 'downloadScope':previewExport('대상별_통계.csv',
+      reportCSV([['등록 범위 수','통계 행 수'],[run.scope.length,scopeTable().rows.length]]),scopeCSV);break;
+    case 'downloadRaw':previewExport('보고서_원본_표.json',maskedTableSizes(run.extra),()=>JSON.stringify(run.extra,null,2));break;
     case 'detailOverlay':if(backdropPress && e.target===target)closeDetail();break;
     case 'sort':descending=!descending;page=1;target.textContent=descending?'이름순 ↓':'이름순 ↑';drawRows();break;
     case 'firstPage':changeTablePage(1,'firstPage');break;
@@ -3363,10 +3832,12 @@ $('closeDetail').innerHTML=icon('close');
   }
   const available=typeof token==='string'&&/^[A-Za-z0-9_-]{32,128}$/.test(token);
   let connected=false, busy=false, pending=false, poll;
+  open.hidden=true;
 
   $('reportChatClose').innerHTML=icon('close');
   $('reportChatClose').addEventListener('click',()=>panel.close());
   function controls(){
+    open.hidden=!connected;
     signIn.hidden=!available||connected;
     signIn.disabled=busy||pending;
     signOut.hidden=!available||!connected;
@@ -3414,7 +3885,7 @@ $('closeDetail').innerHTML=icon('close');
   panel.addEventListener('close',()=>{
     stopPolling();
     controls();
-    open.focus();
+    (open.hidden?$('chatSettings'):open)?.focus();
   });
   async function waitForSignIn(deadline){
     if(!panel.open||!pending)return;
@@ -3486,9 +3957,90 @@ $('closeDetail').innerHTML=icon('close');
     finally{busy=false;controls();if(panel.open)question.focus();}
   });
 })();
-let preferred='dark';
-try { if (localStorage.getItem('passive-report-theme')==='light') preferred='light'; } catch {}
-theme(preferred,false);indexRun();render();
+// A downloaded file and a sandboxed archive have distinct storage owners.
+let viewerPort=null;
+const listSettingsKey='passive-report-list-v1';
+function fileReadingKey() {
+  const identity=JSON.stringify([location.pathname,reports.map(r=>[r.runId,r.generated,r.urlCollection?.uniqueUrls])]);
+  let hash=2166136261;
+  for(let i=0;i<identity.length;i++) hash=Math.imul(hash^identity.charCodeAt(i),16777619);
+  return 'passive-report-records-v1:'+(hash>>>0).toString(36);
+}
+function storageWarning() {
+  let notice=$('readerStorageWarning');
+  if(!notice) {
+    notice=document.createElement('p');
+    notice.id='readerStorageWarning';
+    notice.className='recon-note';
+    notice.setAttribute('role','status');
+    $('content').before(notice);
+  }
+  notice.textContent='이 브라우저에서 읽기 기록을 저장할 수 없습니다. 현재 화면에서만 유지됩니다.';
+}
+function saveViewerPreferences() {
+  const preferences={...readListPreferences(),theme:document.documentElement.dataset.theme};
+  if(viewerPort) viewerPort.postMessage({type:'preferences',preferences});
+  else if(parent===window) {
+    try {
+      localStorage.setItem(listSettingsKey,JSON.stringify(readListPreferences()));
+      localStorage.setItem('passive-report-theme',preferences.theme);
+    } catch {storageWarning();}
+  }
+}
+function saveReaderRecords(runIndex, index) {
+  const state=readerRecordsSnapshot().runs[runIndex];
+  if(!state)return;
+  const record=state.records[index]||null;
+  if(viewerPort) {
+    viewerPort.postMessage({type:'record', runIndex, index, record, last:state.last});
+  } else if(parent===window) {
+    try {
+      const key=fileReadingKey();
+      const stored=JSON.parse(localStorage.getItem(key)||'null');
+      const snapshot=stored?.version===1 && stored.runs?stored:{version:1,runs:{}};
+      const saved=snapshot.runs[runIndex]??={records:{}};
+      if(record) saved.records[index]=record;
+      else delete saved.records[index];
+      saved.last=state.last;
+      localStorage.setItem(key,JSON.stringify(snapshot));
+    } catch {storageWarning();}
+  }
+}
+function restoreFilePreferences() {
+  if(parent!==window)return;
+  try {
+    const settings=localStorage.getItem(listSettingsKey);
+    if(settings)applyListPreferences(JSON.parse(settings));
+    if(localStorage.getItem('passive-report-theme')==='light')theme('light',false);
+  } catch {}
+  const key=fileReadingKey();
+  try {
+    const saved=localStorage.getItem(key);
+    if(saved)applyReaderRecords(JSON.parse(saved));
+  } catch {}
+  window.addEventListener('storage',event=>{
+    if(event.key!==key)return;
+    try {applyReaderRecords(JSON.parse(event.newValue||'{"version":1,"runs":{}}'));} catch {}
+  });
+}
+function viewerSettings() {
+  return '<article class="panel settings-panel">'+
+    '<div class="settings-row"><b>화면 테마</b><div class="segmented"><button data-theme="light">라이트</button><button data-theme="dark">다크</button></div></div>'+
+    '<div class="settings-row"><div><b>목록 표시</b><p>URL 목록에서 선택한 열과 페이지 크기를 이 브라우저에 저장합니다.</p></div>'+
+    '<button class="select" data-view="urls">URL 목록 열기</button></div>'+
+    '<div class="settings-row"><div><b>개인 읽기 기록</b><p>검토 상태, 즐겨찾기, 메모는 이 브라우저에만 저장됩니다.</p></div></div>'+
+    '<div class="settings-row"><div><b>ChatGPT 연결</b><p>연결 상태와 로그인 방법을 확인합니다.</p></div>'+
+    '<button class="select" id="chatSettings">연결 설정</button></div></article>';
+}
+document.addEventListener('click',event=>{
+  if(!event.target.closest('#chatSettings'))return;
+  if(viewerPort) viewerPort.postMessage({type:'chat-settings'});
+  else $('reportChatOpen').click();
+});
+theme('dark',false);
+indexRun();
+restoreFilePreferences();
+render();
 </script>
 </body>
 </html>

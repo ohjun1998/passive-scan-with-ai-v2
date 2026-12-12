@@ -54,10 +54,12 @@ class ReportNavigationTests(unittest.TestCase):
         source = "\n".join([
             section("const labels =", "function dateLabel("),
             section("const coverageLabels=", "function hostRows()"),
+            section("const readerStates=", "function overview()"),
             section("const urlHeaders=", "function urlFunctionLabel("),
             section("function verifiedByUrl()", "function assetTable()"),
             section("function matchingTableRowIds()", "function reviewObservation("),
             section("function go(", "let detailBack=null;"),
+            section("function urlEvidenceSummary(", "function openUrlDetail("),
             section("function beginUrlNavigation(", "function openRow("),
             section("function closeDetail()", "const recordWindow ="),
             section("document.addEventListener('change',e=>{", "function downloadReportData("),
@@ -108,6 +110,7 @@ function emit(type,id,value){
 }
 function reportMenus(){return [['dashboard','요약'],['urls','URL'],['assets','호스트']];}
 function setContents(){}
+function saveViewerPreferences(){}
 function render(){
   table={headers:urlHeaders,rows:run.urls,filter:2};
   if(view==='urls')drawRows();
@@ -178,6 +181,51 @@ function state(){return {page,query,filter,descending,focus,ids:rowIds(),html:re
         self.assertIn("x · CVSS 4.0 · 1.2점", result["detail"])
         self.assertIn("저장된 &lt;확인 기록&gt;", result["detail"])
 
+    def test_sorting_preserves_exclusion_and_page_settings(self):
+        result = self.evaluate("""(() => {
+          const totals=[];
+          for (const sort of ['priority','name-asc','name-desc']) {
+            emit('change','urlPrioritySort',sort);
+            totals.push(matchingTableRowIds().length);
+          }
+          $('includeExcludedUrls').checked=true;emit('change','includeExcludedUrls');
+          const included=matchingTableRowIds().length;
+          changeTablePage(2);
+          emit('change','listPageSize','10');
+          const resized=state();
+          applyListPreferences({pageSize:50,columns:[2]});
+          applyListPreferences({pageSize:0,columns:[-1,99]});
+          drawRows();
+          return {totals,included,resized,stored:readListPreferences(),html:state().html};
+        })()""", setup="run.urls[1][2]='Static(생략)';")
+        self.assertEqual(result["totals"], [66, 66, 66])
+        self.assertEqual(result["included"], 67)
+        self.assertEqual(result["resized"]["page"], 4)
+        self.assertEqual(len(result["resized"]["ids"]), 10)
+        self.assertEqual(result["stored"], {"pageSize": 50, "columns": [2]})
+        self.assertIn('data-label="검토 상태"', result["html"])
+        self.assertNotIn('data-label="취약점 점수"', result["html"])
+
+    def test_detail_separates_saved_http_evidence_from_score(self):
+        response, gap, no_status, zero, unknown, collect = self.evaluate("""(() => {
+          const rows=[urlEvidenceSummary('200'),urlEvidenceSummary('NotProbed'),
+            urlEvidenceSummary(''),urlEvidenceSummary('404',[{cvssScore:0}]),
+            urlEvidenceSummary('<unrecognized>')];
+          run.executionOptions={mode:'collect'};
+          return [...rows,urlEvidenceSummary('NotProbed')];
+        })()""")
+        self.assertIn("HTTP 200 응답 확인", response)
+        self.assertIn("미산정", response)
+        self.assertIn("점수와 근거를 갖춘 확정 기록", response)
+        self.assertIn("URL과 일치하는 결과 미기록", gap)
+        self.assertIn("원본 표기 NotProbed", gap)
+        self.assertIn("HTTP 상태 미기록", no_status)
+        self.assertIn("HTTP 404 응답 확인", zero)
+        self.assertIn("CVSS 0.0점", zero)
+        self.assertNotIn("미산정", zero)
+        self.assertIn("&lt;unrecognized&gt;", unknown)
+        self.assertIn("요청 생략 · 공개 기록 수집", collect)
+
     def test_jump_submission_and_boundary_focus(self):
         result = self.evaluate("""(() => {
           const invalid=[];
@@ -207,7 +255,7 @@ function state(){return {page,query,filter,descending,focus,ids:rowIds(),html:re
           changeTablePage(2);const tail=state();
           emit('change','filter','200');const changed=state();
           emit('input','search','not-recorded');flush();const empty=state();
-          return {filtered,tail,changed,empty};
+          emit('click','resetListFilters');return {filtered,tail,changed,empty,reset:state()};
         })()""")
         self.assertEqual(result["filtered"]["page"], 1)
         self.assertIn("전체 37건 · 1–30번째", result["filtered"]["html"])
@@ -215,10 +263,14 @@ function state(){return {page,query,filter,descending,focus,ids:rowIds(),html:re
         self.assertEqual(result["changed"]["page"], 1)
         self.assertEqual(result["changed"]["ids"], list(range(37, 67)))
         self.assertEqual(result["empty"]["ids"], [])
-        self.assertIn("전체 0건 · 표시 0건 · 1/1 페이지", result["empty"]["html"])
+        self.assertIn("현재 조건에 맞는 항목이 없습니다.", result["empty"]["html"])
         markup = Markup(result["empty"]["html"])
+        self.assertIn("resetListFilters", markup.elements)
         for name in ("firstPage", "prev", "pageJump", "next", "lastPage"):
-            self.assertIn("disabled", markup.elements[name][1])
+            self.assertNotIn(name, markup.elements)
+        self.assertEqual(result["reset"]["filter"], "")
+        self.assertEqual(result["reset"]["query"], "")
+        self.assertEqual(result["reset"]["ids"], list(range(30)))
 
     def test_evidence_navigation_follows_filtered_sort_across_page_boundary(self):
         result = self.evaluate("""(() => {
@@ -279,3 +331,38 @@ function state(){return {page,query,filter,descending,focus,ids:rowIds(),html:re
         self.assertEqual((result["smaller"]["page"], result["smaller"]["ids"]), (2, list(range(30, 37))))
         self.assertEqual(result["onePage"]["page"], 1)
         self.assertEqual(result["onePage"]["ids"], list(range(37, 67)))
+
+    def test_personal_marks_follow_original_rows_and_stay_separate_from_report_data(self):
+        result = self.evaluate("""(() => {
+          const before=JSON.stringify(run);
+          urlPrioritySort='name-desc';drawRows();
+          const id=state().ids[0];
+          readerEntryMarkup(table.rows[id]);
+          const first=readerRecordsSnapshot().runs[0].records[id].state;
+          saveReaderEntry(id,{state:'held',starred:true,note:'</textarea><b>개인 기록</b>'});
+          const saved=structuredClone(readerRecordsSnapshot());
+          saved.runs[0].records[999]={state:'done',note:'invalid row'};
+          applyReaderRecords(saved);
+          const details=readerEntryMarkup(run.urls[id]);
+          urlPrioritySort='priority';
+          const matches={};
+          for(const kind of ['held','starred','notes','done','new']){
+            readerFilter=kind;matches[kind]=matchingTableRowIds().slice();
+          }
+          const unchanged=before===JSON.stringify(run);
+          chooseRun(1);readerFilter='starred';
+          return {first,id,details,matches,unchanged,other:matchingTableRowIds(),
+                  snapshot:readerRecordsSnapshot().runs[0],lastWrite};
+        })()""", setup="let lastWrite;function saveReaderRecords(runIndex,index){lastWrite=[runIndex,index];}")
+        self.assertEqual((result["first"], result["id"]), ("read", 66))
+        self.assertEqual(result["lastWrite"], [0, 66])
+        self.assertEqual(result["snapshot"]["last"], 66)
+        self.assertEqual(list(result["snapshot"]["records"]), ["66"])
+        self.assertIn("&lt;/textarea&gt;", result["details"])
+        self.assertNotIn("<b>개인 기록</b>", result["details"])
+        for key in ("held", "starred", "notes"):
+            self.assertEqual(result["matches"][key], [66])
+        self.assertEqual(result["matches"]["new"], list(range(66)))
+        self.assertEqual(result["matches"]["done"], [])
+        self.assertEqual(result["other"], [])
+        self.assertTrue(result["unchanged"])
