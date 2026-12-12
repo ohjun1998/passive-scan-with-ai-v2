@@ -768,6 +768,8 @@ html[data-screen=dashboard] .kpis>.kpi{min-height:118px;padding:15px}html[data-s
 .report-chat-launch,.report-chat{--chat-bottom:max(18px,env(safe-area-inset-bottom));--chat-right:max(18px,env(safe-area-inset-right))}
 .report-chat-launch{position:fixed;z-index:35;inset:auto var(--chat-right) var(--chat-bottom) auto;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border:1px solid var(--glass-rim);border-radius:99px;background:var(--accent-bg);color:var(--text);font-weight:700;box-shadow:0 5px 22px #110b255c}
 .report-chat-launch:hover{border-color:var(--accent)}
+.report-chat-notice{padding:3px 8px;border-radius:99px;font-size:12px;background:var(--accent);color:var(--panel-solid)}
+.report-chat-notice:empty{display:none}
 .report-chat{position:fixed;inset:auto var(--chat-right) var(--chat-bottom) auto;margin:0;width:min(420px,calc(100% - 2 * var(--chat-right)));max-width:none;height:min(590px,calc(100dvh - var(--chat-bottom) - 12px));padding:0;border:1px solid var(--glass-rim);border-radius:20px;background:var(--panel-solid);color:var(--text);overflow:hidden;box-shadow:0 14px 46px #08051285}
 .report-chat[open]{display:flex;flex-direction:column}
 .report-chat::backdrop{background:#100a2044}
@@ -779,6 +781,16 @@ html[data-screen=dashboard] .kpis>.kpi{min-height:118px;padding:15px}html[data-s
 .report-chat-message{max-width:100%;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .report-chat-message.is-question{width:fit-content;margin-inline-start:auto;background:var(--accent-bg)}
 .report-chat-message p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.report-chat-wait{display:flex;align-items:center;gap:9px;width:fit-content;flex-wrap:wrap;font-size:13px}
+.report-chat-wait [role=timer]{color:var(--muted);font-variant-numeric:tabular-nums;border-inline-start:1px solid var(--line);padding-inline-start:9px}
+.report-chat-dots{display:inline-flex;gap:3px}
+.report-chat-dots i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes chat-dot{0%,60%,100%{opacity:.4;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+  .report-chat-dots i{animation:chat-dot 1.2s ease-in-out infinite}
+  .report-chat-dots i:nth-child(2){animation-delay:.15s}
+  .report-chat-dots i:nth-child(3){animation-delay:.3s}
+}
 .report-chat-sources{margin:9px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
 .report-chat-sources dt,.report-chat-sources dd{display:inline;margin:0;overflow-wrap:anywhere}
 .report-chat-sources dd:not(:empty)::before{content:" · "}
@@ -887,7 +899,7 @@ html[data-screen=dashboard] .dashboard-picker{margin:8px 0}
 </dialog>
 <button class="report-chat-launch" id="reportChatOpen" type="button" aria-haspopup="dialog" aria-controls="reportChat">
   <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.7-3.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 11h7m-7 3h4"/></svg></span>
-  보고서에 질문
+  보고서에 질문 <span class="report-chat-notice" id="reportChatNotice" role="status"></span>
 </button>
 <dialog class="report-chat" id="reportChat" aria-labelledby="reportChatTitle">
   <header class="report-chat-head">
@@ -900,7 +912,14 @@ html[data-screen=dashboard] .dashboard-picker{margin:8px 0}
     <button class="select" id="reportChatSignOut" type="button" hidden>연결 해제</button>
     <a class="report-url" id="reportChatSignInLink" target="_blank" rel="noopener noreferrer" hidden>로그인 페이지 열기</a>
   </div>
-  <div class="report-chat-history" id="reportChatHistory" role="log" aria-label="보고서 대화"></div>
+  <div class="report-chat-history" id="reportChatScroll">
+    <div id="reportChatHistory" role="log" aria-label="보고서 대화"></div>
+    <div class="report-chat-message report-chat-wait" id="reportChatWait" hidden>
+      <span class="report-chat-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      답변 대기 중
+      <span id="reportChatElapsed" role="timer" aria-label="경과 시간"></span>
+    </div>
+  </div>
   <form class="report-chat-form" id="reportChatForm">
     <label for="reportChatQuestion">질문</label>
     <fieldset id="reportChatInput" disabled>
@@ -3826,6 +3845,7 @@ $('closeDetail').innerHTML=icon('close');
   if(typeof panel?.showModal!=='function')return;
   const signIn=$('reportChatSignIn'), signOut=$('reportChatSignOut'), signInLink=$('reportChatSignInLink');
   const input=$('reportChatInput'), question=$('reportChatQuestion'), history=$('reportChatHistory');
+  const scroll=$('reportChatScroll'), notice=$('reportChatNotice'), wait=$('reportChatWait'), elapsed=$('reportChatElapsed');
   let token, localModel=false;
   if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){
     try{const cfg=JSON.parse($('report-chat-config')?.textContent||'null')||{};token=cfg.token;localModel=cfg.local===true;}catch{}
@@ -3872,11 +3892,13 @@ $('closeDetail').innerHTML=icon('close');
   open.addEventListener('click',async()=>{
     $('reportChatRun').textContent='보고서 · '+dateLabel(reports[current]);
     panel.showModal();
+    if(notice.textContent)scroll.scrollTop=scroll.scrollHeight;
     if(!available){
       status.textContent='채팅을 사용하려면 python report_chat.py <보고서.html> 명령으로 이 보고서를 여세요.';
       return;
     }
     if(busy)return;
+    notice.textContent='';
     busy=true;controls();
     status.textContent='연결 상태를 확인하는 중입니다.';
     try{updateStatus(await request('status'));}
@@ -3941,21 +3963,42 @@ $('closeDetail').innerHTML=icon('close');
       }
       item.append(list);
     }
-    history.append(item);history.scrollTop=history.scrollHeight;
+    history.append(item);scroll.scrollTop=scroll.scrollHeight;
+  }
+  function showWait(){
+    const start=performance.now();
+    function tick(){
+      const seconds=Math.floor((performance.now()-start)/1000);
+      elapsed.textContent=(seconds>=60?Math.floor(seconds/60)+'분 ':'')+(seconds%60)+'초';
+    }
+    tick();
+    wait.hidden=false;
+    notice.textContent='대기 중';
+    status.textContent='답변을 기다리는 동안 채팅창을 닫아도 됩니다.';
+    return setInterval(tick,1000);
   }
   $('reportChatForm').addEventListener('submit',async event=>{
     event.preventDefault();
     const value=question.value.trim();
     if(!connected||busy||!value)return;
     busy=true;controls();
+    const timer=showWait();
     question.value='';addMessage(value,true);
-    status.textContent='보고서 집계를 확인하는 중입니다.';
     try{
       const result=await request('ask',{question:value,runIndex:current});
       addMessage(result.answer,false,result.sources);
       status.textContent='답변을 받았습니다.';
-    }catch(error){status.textContent=error.message;}
-    finally{busy=false;controls();if(panel.open)question.focus();}
+      notice.textContent=panel.open?'':'답변 도착';
+    }catch(error){
+      question.value=value;
+      status.textContent=error.message;
+      if(!panel.open)addMessage('요청 실패: '+error.message,false);
+      notice.textContent=panel.open?'':'요청 실패';
+    }finally{
+      clearInterval(timer);
+      wait.hidden=true;
+      busy=false;controls();if(panel.open)question.focus();
+    }
   });
 })();
 // A downloaded file and a sandboxed archive have distinct storage owners.
