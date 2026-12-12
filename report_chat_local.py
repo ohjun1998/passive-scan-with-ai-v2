@@ -22,9 +22,9 @@ from report_observations import numeric_status
 DEFAULT_BASE = "http://127.0.0.1:8731"
 DEFAULT_MODEL = "halogen-qwen3.8-flash-next"
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
-MODEL_TIMEOUT = 120
+MODEL_TIMEOUT = 180
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
-MAX_ANSWER_CHARS = 2400
+MAX_ANSWER_CHARS = 4000
 MAX_FACTS_BYTES = 32 * 1024
 MAX_TABLE_ROWS = 200
 MAX_CONTEXT_ROWS = 40
@@ -36,12 +36,14 @@ LOCAL_HELP = ("지표(전체 URL, HTTP 2xx~5xx, 미기록, 중복, 이전 실행
 TABLE_INSTRUCTIONS = """저장된 수집 보고서에서 필터로 고른 URL 표만 근거로 답한다.
 rows의 각 행은 [URL, HTTP 상태, 신규 표시]이며 filter는 적용한 필터다.
 표에 없는 주소, 상태, 원인은 추정하지 않는다. truncated가 true면 일부만 전달된 것이다.
-취약점 판정, 공격이나 재현 방법, 추가 요청 권장은 하지 않는다. 간결한 한국어 일반 텍스트로 답한다."""
+취약점 판정, 공격이나 재현 방법, 추가 요청 권장은 하지 않는다. 답변은 1,200자 이내 한국어 일반 텍스트로 쓰고,
+URL 나열이 길어지면 대표 항목 25개만 정리하고 나머지는 건수로 요약한다."""
 
 FREEFORM_INSTRUCTIONS = """질문에 답할 때 context의 저장된 관찰 기록만 근거로 사용한다.
 context는 URL 행(urls), 상태 변경(changes), 검토 메모(reviews), 확정 취약점(findings)으로 이루어진다.
 기록에 없는 사실, 추정, 취약점 판정, 공격·재현 방법, 추가 요청 권장은 포함하지 않는다.
-근거가 부족하면 부족하다고 말한다. 간결한 한국어 일반 텍스트로 답한다."""
+근거가 부족하면 부족하다고 말한다. 답변은 1,200자 이내 한국어 일반 텍스트로 쓰고,
+URL 나열이 길어지면 대표 항목 25개만 정리하고 나머지는 건수로 요약한다."""
 
 LIST_INTENT = re.compile(r"목록|리스트|정리|보여\s*줘|알려\s*줘|어떤\s*(?:것|url|주소)|\blist\b|\bshow\b|\bwhich\b", re.I)
 HOST_TOKEN = re.compile(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+")
