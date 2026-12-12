@@ -18,12 +18,16 @@ class DashboardFocusTests(unittest.TestCase):
             return html[html.index(first):html.index(following, html.index(first))]
 
         cls.helpers = (between("function storedOverviewDetails(", "function reviewStatistics(") +
+                       between("function collectionOnly(", "function coverageLabelsFor(") +
                        between("function urlEvidenceKey(", "function urlEvidence(") +
                        between("function verifiedByUrl()", "function urlReviewState("))
 
     def evaluate(self, expression):
         script = """
-let run;
+let run, current=0, comparisonText;
+const reports=[];
+const document={getElementById:id=>id==='archive-count-comparison'&&comparisonText?
+  {type:'application/json',textContent:comparisonText}:null};
 const verifiedByRun=new WeakMap();
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;');
 const intro=()=>'';
@@ -58,7 +62,8 @@ const compareSummary=()=>'비교할 이전 실행이 없습니다.';
         self.assertIn('수집된 고유 URL</dt><dd>2', home)
         self.assertIn('HTTP 응답 기록</dt><dd>1', home)
         self.assertIn('확정 점수가 있는 URL</dt><dd>1', home)
-        self.assertIn('data-view="changes">HTTP 상태 변경 1건 보기', home)
+        self.assertIn('data-history-kind="HTTP 상태 변경"><span>HTTP 상태 변경</span><strong>1개', home)
+        self.assertNotIn('data-history-kind="신규 관측"', home)
 
     def test_public_and_archive_views_link_to_their_available_evidence(self):
         public, archive, empty = self.evaluate("""(() => {
@@ -90,6 +95,48 @@ const compareSummary=()=>'비교할 이전 실행이 없습니다.';
         self.assertIn('2개 · 일부 완료',home)
         self.assertIn('복구본 미포함',home)
         self.assertIn('이전 자료를 복원하지 못했습니다.',home)
+        self.assertLess(home.index('data-result-section="history"'),home.index('data-result-section="http"'))
+
+    def test_archived_totals_do_not_imply_a_url_comparison(self):
+        rendered, missing, invalid, wrong_run, no_reuse = self.evaluate("""(() => {
+          run={runId:4,scope:['test.invalid'],urls:[],urlCollection:{uniqueUrls:7},
+            urlCoverage:{total:7,counts:{response:4,unlinked:2}},historyComparison:{state:'restore_failed'}};
+          const saved={runNumber:4,uniqueUrls:7,httpResponses:4,recovered:false};
+          const before={runNumber:3,uniqueUrls:9,httpResponses:3,recovered:true};
+          const home=()=>overview().split('<details')[0];
+          const set=(now,prior)=>comparisonText=JSON.stringify({version:1,current:now,previous:prior});
+          set(saved,before);const rendered=home();
+          comparisonText='invalid';const missing=home();
+          set(saved,{...before,httpResponses:20});const invalid=home();
+          set({...saved,runNumber:3},before);const wrong=home();
+          set(saved,before);current=1;return [rendered,missing,invalid,wrong,home()];
+        })()""")
+        self.assertIn('실행별 저장 건수',rendered)
+        self.assertIn('#3 복구본',rendered)
+        self.assertIn('<td>9</td><td>7</td><td>-2</td>',rendered)
+        self.assertIn('<td>3</td><td>4</td><td>+1</td>',rendered)
+        self.assertIn('URL별 변화 확인 불가',rendered)
+        self.assertIn('응답 결과 미연결 URL 2개 보기',rendered)
+        self.assertNotIn('data-history-kind',rendered)
+        for home in (missing, invalid, wrong_run, no_reuse):
+            self.assertNotIn('실행별 저장 건수',home)
+
+    def test_embedded_totals_require_two_compatible_stored_inventories(self):
+        outputs = self.evaluate("""(() => {
+          run={runId:7,scope:['A','B'],executionOptions:{mode:'full'},urlCollection:{uniqueUrls:3},
+            urlCoverage:{total:3,counts:{response:0}}};
+          const prior={...run,runId:6,scope:['B','A']};
+          const view=changes=>{reports[1]={...prior,...changes};return historyResult({state:'compared',added:1,changed:0,notObserved:0});};
+          return [view({}),view({scope:['A']}),view({scope:[]}),view({executionOptions:{mode:'collect'}}),
+            view({urlCoverage:{total:4,counts:{response:1}}}),view({publicRecords:[]}),view({runId:7}),
+            view({reportStage:'preliminary'})];
+        })()""")
+        self.assertIn('실행별 저장 건수',outputs[0])
+        self.assertIn('<td>0</td><td>0</td><td>0</td>',outputs[0])
+        self.assertIn('data-history-kind="신규 관측"',outputs[0])
+        self.assertNotIn('data-history-kind="HTTP 상태 변경"',outputs[0])
+        for output in outputs[1:]:
+            self.assertNotIn('실행별 저장 건수',output)
 
     def test_archive_uncomparable_and_public_truncated_sources_have_distinct_links(self):
         archive, public = self.evaluate("""(() => {

@@ -58,6 +58,7 @@ class ReportNavigationTests(unittest.TestCase):
             section("function verifiedByUrl()", "function assetTable()"),
             section("function matchingTableRowIds()", "function reviewObservation("),
             section("function go(", "let detailBack=null;"),
+            section("function urlEvidenceSummary(", "function openUrlDetail("),
             section("function beginUrlNavigation(", "function openRow("),
             section("function closeDetail()", "const recordWindow ="),
             section("document.addEventListener('change',e=>{", "function downloadReportData("),
@@ -177,6 +178,26 @@ function state(){return {page,query,filter,descending,focus,ids:rowIds(),html:re
         self.assertIn("y · CVSS 4.0 · 9.0점", result["detail"])
         self.assertIn("x · CVSS 4.0 · 1.2점", result["detail"])
         self.assertIn("저장된 &lt;확인 기록&gt;", result["detail"])
+
+    def test_detail_separates_saved_http_evidence_from_score(self):
+        response, gap, no_status, zero, unknown, collect = self.evaluate("""(() => {
+          const rows=[urlEvidenceSummary('200'),urlEvidenceSummary('NotProbed'),
+            urlEvidenceSummary(''),urlEvidenceSummary('404',[{cvssScore:0}]),
+            urlEvidenceSummary('<unrecognized>')];
+          run.executionOptions={mode:'collect'};
+          return [...rows,urlEvidenceSummary('NotProbed')];
+        })()""")
+        self.assertIn("HTTP 200 응답 확인", response)
+        self.assertIn("미산정", response)
+        self.assertIn("점수와 근거를 갖춘 확정 기록", response)
+        self.assertIn("URL과 일치하는 결과 미기록", gap)
+        self.assertIn("원본 표기 NotProbed", gap)
+        self.assertIn("HTTP 상태 미기록", no_status)
+        self.assertIn("HTTP 404 응답 확인", zero)
+        self.assertIn("CVSS 0.0점", zero)
+        self.assertNotIn("미산정", zero)
+        self.assertIn("&lt;unrecognized&gt;", unknown)
+        self.assertIn("요청 생략 · 공개 기록 수집", collect)
 
     def test_jump_submission_and_boundary_focus(self):
         result = self.evaluate("""(() => {
