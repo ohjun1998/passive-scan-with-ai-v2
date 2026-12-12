@@ -3826,10 +3826,11 @@ $('closeDetail').innerHTML=icon('close');
   if(typeof panel?.showModal!=='function')return;
   const signIn=$('reportChatSignIn'), signOut=$('reportChatSignOut'), signInLink=$('reportChatSignInLink');
   const input=$('reportChatInput'), question=$('reportChatQuestion'), history=$('reportChatHistory');
-  let token;
+  let token, localModel=false;
   if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){
-    try{token=JSON.parse($('report-chat-config')?.textContent||'null')?.token;}catch{}
+    try{const cfg=JSON.parse($('report-chat-config')?.textContent||'null')||{};token=cfg.token;localModel=cfg.local===true;}catch{}
   }
+  window.reportChatLocal=localModel;
   const available=typeof token==='string'&&/^[A-Za-z0-9_-]{32,128}$/.test(token);
   let connected=false, busy=false, pending=false, poll;
   open.hidden=true;
@@ -3864,7 +3865,7 @@ $('closeDetail').innerHTML=icon('close');
   }
   function updateStatus(result){
     connected=result.connected===true;
-    status.textContent=connected?'질문에 필요한 보고서 집계만 ChatGPT에 전달합니다.':'답변을 받으려면 ChatGPT에 로그인하세요.';
+    status.textContent=connected?(localModel?'질문 근거를 이 PC의 로컬 모델에만 전달합니다.':'질문에 필요한 보고서 집계만 ChatGPT에 전달합니다.'):(localModel?'로컬 모델 연결을 확인한 뒤 다시 열어 주세요.':'답변을 받으려면 ChatGPT에 로그인하세요.');
     if(connected)stopPolling();
     controls();
   }
@@ -4029,7 +4030,7 @@ function viewerSettings() {
     '<div class="settings-row"><div><b>목록 표시</b><p>URL 목록에서 선택한 열과 페이지 크기를 이 브라우저에 저장합니다.</p></div>'+
     '<button class="select" data-view="urls">URL 목록 열기</button></div>'+
     '<div class="settings-row"><div><b>개인 읽기 기록</b><p>검토 상태, 즐겨찾기, 메모는 이 브라우저에만 저장됩니다.</p></div></div>'+
-    '<div class="settings-row"><div><b>ChatGPT 연결</b><p>연결 상태와 로그인 방법을 확인합니다.</p></div>'+
+    '<div class="settings-row"><div><b>'+(window.reportChatLocal?'로컬 모델 연결':'ChatGPT 연결')+'</b><p>'+(window.reportChatLocal?'질문 근거를 이 PC의 로컬 모델에만 전달합니다.':'연결 상태와 로그인 방법을 확인합니다.')+'</p></div>'+
     '<button class="select" id="chatSettings">연결 설정</button></div></article>';
 }
 document.addEventListener('click',event=>{

@@ -23,7 +23,7 @@ API = "/api/report-chat/"
 LOOPBACK = "127.0.0.1"
 
 
-def render_report(runs, directory, token):
+def render_report(runs, directory, token, local=False):
     # Use our dashboard script even when opening a report from an older build.
     template = TEMPLATE.read_text(encoding="utf-8")
     nonce = secrets.token_urlsafe(24)
@@ -32,7 +32,8 @@ def render_report(runs, directory, token):
     template = template.replace("<script>", f'<script nonce="{nonce}">', 1)
     if template.count("<!--REPORT_CHAT_CONFIG-->") != 1:
         raise ValueError("보고서 채팅 설정 위치를 찾지 못했습니다.")
-    config = '<script type="application/json" id="report-chat-config">' + script_data({"token": token}) + "</script>"
+    config = '<script type="application/json" id="report-chat-config">' + script_data(
+        {"token": token, "local": local}) + "</script>"
     template = template.replace("<!--REPORT_CHAT_CONFIG-->", config, 1)
     prepared = [dict(run, imageAssets=screenshot_assets(run, directory if index == 0 else None))
                 for index, run in enumerate(runs)]
@@ -139,7 +140,7 @@ class ReportChatHandler(BaseHTTPRequestHandler):
 def make_server(report, *, auth=None, infer=ask_chatgpt, local=False):
     runs = read_dashboard(report)
     token = secrets.token_urlsafe(32)
-    document = render_report(runs, report.parent, token)
+    document = render_report(runs, report.parent, token, local)
     server = ThreadingHTTPServer((LOOPBACK, 0), ReportChatHandler)
     server.origin = f"http://{LOOPBACK}:{server.server_port}"
     server.report_path = "/report/" + secrets.token_urlsafe(32)
