@@ -58,6 +58,7 @@ class ReportNavigationTests(unittest.TestCase):
             section("function verifiedByUrl()", "function assetTable()"),
             section("function matchingTableRowIds()", "function reviewObservation("),
             section("function go(", "let detailBack=null;"),
+            section("function beginUrlNavigation(", "function openRow("),
             section("function closeDetail()", "const recordWindow ="),
             section("document.addEventListener('change',e=>{", "function downloadReportData("),
             section("document.addEventListener('click',e=>{", "$('closeDetail').innerHTML="),
@@ -218,6 +219,41 @@ function state(){return {page,query,filter,descending,focus,ids:rowIds(),html:re
         markup = Markup(result["empty"]["html"])
         for name in ("firstPage", "prev", "pageJump", "next", "lastPage"):
             self.assertIn("disabled", markup.elements[name][1])
+
+    def test_evidence_navigation_follows_filtered_sort_across_page_boundary(self):
+        result = self.evaluate("""(() => {
+          for(const id of ['detailBody','previousEvidence','nextEvidence','evidencePosition','closeDetail']){
+            elements[id]=element(id);
+          }
+          document.createElement=()=>({setAttribute(){},remove(){delete elements.evidenceNavigation;}});
+          $('detailBody').before=nav=>{elements.evidenceNavigation=nav;};
+          $('rows').querySelector=selector=>{
+            const id=Number(selector.match(/data-row="(\\d+)"/)[1]);
+            if(!rowIds().includes(id)) throw Error('Evidence record absent from returned page');
+            return {...element('evidence-'+id),scrollIntoView(){}};
+          };
+          const visited=[];
+          globalThis.openUrlDetail=(url,trigger,row)=>visited.push(run.urls.indexOf(row));
+          emit('change','filter','404');emit('change','urlPrioritySort','name-desc');
+          const first=state().ids;
+          beginUrlNavigation(first[29]);savedFocus=element('initial');recordWindow.open=true;
+          const position=()=>$('evidencePosition').textContent;
+          const initial=position();
+          stepUrlEvidence(1);const adjacent=position();
+          stepUrlEvidence(-1);
+          for(let i=0;i<8;i++)stepUrlEvidence(1);
+          const last=position(),disabled=$('nextEvidence').disabled;
+          closeDetail();const returned=state();
+          beginUrlNavigation(first[0]);stepUrlEvidence(-1);
+          return {initial,adjacent,last,disabled,visited,page:returned.page,focus:returned.focus,
+            firstDisabled:$('previousEvidence').disabled};
+        })()""")
+        self.assertEqual(result["initial"], "목록 37건 중 30번째")
+        self.assertEqual(result["adjacent"], "목록 37건 중 31번째")
+        self.assertEqual(result["last"], "목록 37건 중 37번째")
+        self.assertTrue(result["disabled"] and result["firstDisabled"])
+        self.assertEqual(result["visited"], [6, 7, 6, 5, 4, 3, 2, 1, 0])
+        self.assertEqual((result["page"], result["focus"]), (2, "evidence-0"))
 
     def test_view_and_detail_return_preserve_page_and_run_change_resets_legacy(self):
         for legacy in (False, True):
