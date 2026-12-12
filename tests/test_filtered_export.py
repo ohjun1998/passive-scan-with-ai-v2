@@ -12,7 +12,8 @@ class FilteredExportTests(unittest.TestCase):
     def test_csv_uses_all_matching_rows_and_omits_private_fields(self):
         template = (Path(__file__).resolve().parents[1] / "dashboard.html").read_text(encoding="utf-8")
         functions = []
-        for name in ("matchingTableRowIds", "filteredUrlSummaryCSV", "reportCSV", "indexUrlSources", "matchesUrlSource"):
+        for name in ("matchingTableRowIds", "filteredUrlSummaryCSV", "reportCSV", "indexUrlSources",
+                     "matchesUrlSource", "maskedTableSizes", "sharedSummaryCSV", "inventoryCounts"):
             start = template.index("function " + name + "(")
             functions.append(template[start:template.index("\n}", start) + 2])
         # Include the viewer's actual evidence labels and label function.
@@ -20,7 +21,7 @@ class FilteredExportTests(unittest.TestCase):
         script = "\n".join([evidence, *functions]) + """
         const run={executionOptions:{mode:'collect'}}, collator=new Intl.Collator('ko',{numeric:true});
         let view='urls', query='', filter='', assetHost='', urlEvidenceFilter='', urlFunction='', urlSource='';
-        let sortedTable=null, matchedTable=null;
+        let sortedTable=null, matchedTable=null, readerFilter='';
         let urlPrioritySort='name-asc', includeExcludedUrls=false;
         const rows=Array.from({length:35},(_,i)=>[
           'https://person:secret@docs.example.test/guide/'+i+'?token=private#anchor',
@@ -38,17 +39,22 @@ class FilteredExportTests(unittest.TestCase):
         const docs=filteredUrlSummaryCSV(table.rows,matchingTableRowIds());
         assetHost='';urlFunction='';filter='';
         const all=filteredUrlSummaryCSV(table.rows,matchingTableRowIds());
+        const masked=filteredUrlSummaryCSV(table.rows,matchingTableRowIds(),true);
+        const sizes=maskedTableSizes([{title:'private',headers:['person','secret'],rows:[['private','secret']]}]);
+        run.urls=rows;run.scope=['private'];run.note='secret';
+        const summary=sharedSummaryCSV();
         urlSource='multiple';
         const overlap=matchingTableRowIds();
         urlSource='name:Waybackurls';
         const byName=matchingTableRowIds();
         urlSource='missing';
         const unknown=matchingTableRowIds().slice().sort((a,b)=>a-b);
-        console.log(JSON.stringify([docs,all,overlap,byName,unknown,Object.fromEntries(table.sourceIndex.counts)]));
+        console.log(JSON.stringify([docs,all,overlap,byName,unknown,Object.fromEntries(table.sourceIndex.counts),
+                                    masked,sizes,summary]));
         """
         completed = subprocess.run([shutil.which("node"), "-e", script], check=True,
                                    capture_output=True, text=True, timeout=10)
-        filtered, all_rows, overlap, by_name, unknown, counts = json.loads(completed.stdout)
+        filtered, all_rows, overlap, by_name, unknown, counts, masked, sizes, summary = json.loads(completed.stdout)
         self.assertEqual(overlap, [0])
         self.assertEqual(by_name, [0])
         self.assertEqual(unknown, [2, 37, 38])
@@ -64,3 +70,9 @@ class FilteredExportTests(unittest.TestCase):
         self.assertIn(["호스트 미확인", "기타 · 사유 미확인", "1"], parse(all_rows))
         for fragment in ("/guide/", "private", "person", "secret", "#anchor", "GAU"):
             self.assertNotIn(fragment, all_rows)
+        self.assertEqual(json.loads(sizes), [{"table": 1, "rows": 1, "columns": 2}])
+        for output in (masked, summary):
+            for fragment in ("example.test", "private", "person", "secret", "GAU", "#anchor"):
+                self.assertNotIn(fragment, output)
+        self.assertEqual(sum(int(row[2]) for row in parse(masked)[1:]), 39)
+        self.assertIn(["고유 URL", "39"], parse(summary))

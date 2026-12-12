@@ -19,6 +19,8 @@ class DashboardFocusTests(unittest.TestCase):
 
         cls.helpers = (between("function storedOverviewDetails(", "function reviewStatistics(") +
                        between("function collectionOnly(", "function coverageLabelsFor(") +
+                       between("function captureRate(", "function captureComparisonReason(") +
+                       between("function captureTotals(", "function captureMetrics(") +
                        between("function urlEvidenceKey(", "function urlEvidence(") +
                        between("function verifiedByUrl()", "function urlReviewState("))
 
@@ -96,6 +98,33 @@ const compareSummary=()=>'비교할 이전 실행이 없습니다.';
         self.assertIn('복구본 미포함',home)
         self.assertIn('이전 자료를 복원하지 못했습니다.',home)
         self.assertLess(home.index('data-result-section="history"'),home.index('data-result-section="http"'))
+
+    def test_quality_distinguishes_recorded_failures_missing_data_and_measured_zero(self):
+        partial, recovered, complete, unavailable, disabled = self.evaluate("""(() => {
+          const saved={reportStage:'final',executionOptions:{mode:'full'},urlCollection:{uniqueUrls:10},
+            urlCoverage:{total:10,counts:{response:8}},screenshotProgress:{schema:1,expectedGroups:2,groups:[
+              {assigned:6,database_status:'available',captured:3,failed:1,unrecorded:1,unconfirmed:1},
+              {assigned:4,database_status:'missing',captured:0,failed:0,unrecorded:4,unconfirmed:0}]}};
+          const render=s=>qualityResult(s,dashboardMetrics(s));
+          const done={...saved,screenshotProgress:{schema:1,expectedGroups:1,groups:[
+            {assigned:10,database_status:'available',captured:10,failed:0,unrecorded:0,unconfirmed:0}]}};
+          return [render(saved),render({...saved,reportStage:'recovered'}),render(done),render({}),
+            render({...saved,executionOptions:{mode:'collect'}})];
+        })()""")
+        self.assertIn('보고서 품질',partial)
+        self.assertIn('80%',partial)
+        self.assertIn('30% 이상',partial)
+        self.assertIn('확인된 촬영 실패</span><strong>1건',partial)
+        self.assertIn('촬영 결과 미확인</span><strong>6건',partial)
+        self.assertIn('DB 미확인 4건',partial)
+        self.assertIn('복구본 미포함',recovered)
+        self.assertNotIn('확인된 촬영 실패',recovered)
+        self.assertIn('촬영 결과 미확인</span><strong>0건',complete)
+        self.assertIn('100%',complete)
+        self.assertIn('미기록',unavailable)
+        self.assertNotIn('0건',unavailable)
+        self.assertIn('요청 생략',disabled)
+        self.assertIn('미적용',disabled)
 
     def test_archived_totals_do_not_imply_a_url_comparison(self):
         rendered, missing, invalid, wrong_run, no_reuse = self.evaluate("""(() => {
