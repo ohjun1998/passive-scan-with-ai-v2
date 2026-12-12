@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="url-review-priority" content="1">
-<meta name="report-overview-version" content="2">
+<meta name="report-overview-version" content="3">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file: data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Passive Scan with AI · 통합 보고서</title>
@@ -682,6 +682,9 @@ html[data-screen=dashboard] .kpis>.kpi{min-height:118px;padding:15px}html[data-s
 .candidate-meta{display:block;margin-top:4px;color:var(--muted);font-size:11px}
 .candidate-guidance ul{margin:7px 0 0;padding-inline-start:20px}
 .detail-related{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+.evidence-navigation{display:flex;flex:none;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--panel-solid)}
+.evidence-navigation span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.evidence-navigation .pager button{min-height:44px}
 .url-host-filter{margin:0 0 10px}
 .url-row-action{white-space:nowrap}
 .url-priority-mobile{display:none}
@@ -946,7 +949,7 @@ let extraIndex = 0, savedFocus = null, table = null;
 let reviewScope='active', assetType='', assetExtension='', assetHost='', urlEvidenceFilter='', urlFunction='';
 let tableSearchTimer=0, sortedTable=null, matchedTable=null, urlIndex=null, urlCandidates=null, urlItems=null, jsInventory=null;
 let urlFacets=null, fileFacets=null, urlSource='';
-let urlPrioritySort='priority', includeExcludedUrls=false;
+let urlPrioritySort='priority', includeExcludedUrls=false, urlCursor=null;
 const verifiedByRun=new WeakMap();
 const viewState = new Map();
 const selected = new Set();
@@ -2549,7 +2552,8 @@ function drawRows() {
     (assetRows?'<td><button type="button" class="link-btn url-row-action" data-row="'+id+'">근거 보기</button></td>':'')+'</tr>';
     }).join('')+
     (!visible.length?'<tr><td colspan="'+(headers.length+(view==='ai'||assetRows?1:0))+'" class="empty">'+
-      (view==='ai'&&reviewScope==='active'?'담당자 배정·판정·메모가 있는 기록이 없습니다. 전체 검토 기록을 선택하면 모든 URL을 볼 수 있습니다.':'표시할 항목이 없습니다.')+'</td></tr>':'')+
+      (view==='ai'&&reviewScope==='active'?'담당자 배정·판정·메모가 있는 기록이 없습니다. 전체 검토 기록을 선택하면 모든 URL을 볼 수 있습니다.':
+       view==='secrets'?'현재 검색·필터 조건과 일치하는 탐지 기록이 없습니다.':'표시할 항목이 없습니다.')+'</td></tr>':'')+
     '</tbody></table></div>'+tablePagination(pagination);
 }
 function reviewObservation(item) {
@@ -2762,6 +2766,15 @@ document.addEventListener('click',event=>{
   const top=$('galleryList').querySelector('.gallery-page-top');
   top.focus({preventScroll:true});top.scrollIntoView({block:'start'});
 });
+function emptySecretRecords(records,stage) {
+  const prefix=stage==='recovered'?'복구본에 ':stage==='preliminary'?'중간 보고서에 ':'';
+  const saved=Array.isArray(records);
+  return '<section class="panel panel-pad" aria-labelledby="secretRecordsTitle"><h2 id="secretRecordsTitle">'+
+    (saved?prefix+'저장된 탐지 기록 0건':'민감정보 탐지 기록 미포함')+'</h2>'+
+    resultNote(saved?'이 기록만으로는 민감정보 검사가 실행됐는지, 어떤 파일을 검사했는지 확인할 수 없습니다.':
+      '이 보고서에 탐지 결과의 상세 목록이 저장되지 않았습니다.')+
+    '<div class="report-actions">'+resultAction('결과 대시보드로 돌아가기','data-view="dashboard"')+'</div></section>';
+}
 function render() {
   clearGalleryObjectUrls();
   const title=reportMenus().find(m=>m[0]===view)[1];
@@ -2770,6 +2783,10 @@ function render() {
   table=view==='changes'&&run.historyComparison?.state!=='compared'?null:makeTable();
   let body;
   if (view==='dashboard') body=overview();
+  else if (view==='secrets' && !table.rows?.length) {
+    body=emptySecretRecords(table.rows,run.reportStage);
+    table=null;
+  }
   else if (view==='aiReview') body=reportQualityMarkup(run.reportQualityReview);
   else if (view==='featureDiscovery') body=featureDiscoveryOverview();
   else if (view==='features') body=featureOverview();
@@ -2884,7 +2901,7 @@ function detail(headers, row, trigger, notes='') {
     trigger.focus({preventScroll:true});
     document.documentElement.classList.add('record-open');
     recordWindow.showModal();
-  } else $('closeDetail').focus({preventScroll:true});
+  } else if(!urlCursor) $('closeDetail').focus({preventScroll:true});
   body.scrollTop = 0;
 }
 function openUrlDetail(url, trigger, fallback=null, related=[]) {
@@ -2908,15 +2925,56 @@ function openUrlDetail(url, trigger, fallback=null, related=[]) {
     ['저장된 AI 안내',(run.suggestions?.[url]||[]).join(' · ')],...related];
   const notes=findingEvidence(verifiedByUrl().get(url))+'<dl class="detail-fields">'+cues.filter(([,v])=>v).map(([k,v])=>
     '<div class="detail-field"><dt>'+escape(k)+'</dt><dd>'+escape(v)+'</dd></div>').join('')+'</dl>';
-  const parent=recordWindow.open&&!detailBack;
+  const parent=recordWindow.open&&!detailBack&&!urlCursor;
   if(parent) {
     const body=$('detailBody');
-    detailBack={html:body.innerHTML,scroll:body.scrollTop,context:$('detailContext').textContent};
+    const contents=document.createDocumentFragment();
+    detailBack={contents,trigger,scroll:body.scrollTop,context:$('detailContext').textContent};
+    contents.append(...body.childNodes);
   }
   const actions='<div class="detail-related">'+(detailBack?'<button type="button" class="link-btn" id="detailBack">묶음으로 돌아가기</button>':'')+
     '<button type="button" class="link-btn" data-copy-url="'+escape(url)+'">URL 복사</button>'+
     '<span id="copyStatus" role="status"></span></div>';
   detail(row?urlHeaders:['URL','HTTP 상태'],row?urlColumns(row):[url,item?.after||''],trigger,notes+actions);
+}
+function beginUrlNavigation(id){
+  const ids=matchingTableRowIds(), index=ids.indexOf(id);
+  if(index===-1) return;
+  const reverse=urlPrioritySort==='name-desc';
+  urlCursor={ids,reverse,position:reverse?ids.length-1-index:index,initialId:id};
+  const nav=document.createElement('nav');
+  nav.id='evidenceNavigation';
+  nav.className='evidence-navigation';
+  nav.setAttribute('aria-label','검색 결과 내 근거 이동');
+  nav.innerHTML='<span id="evidencePosition" role="status" aria-atomic="true"></span><div class="pager">'+
+    '<button type="button" id="previousEvidence" aria-keyshortcuts="ArrowLeft" title="이전 근거 (←)">이전 근거</button>'+
+    '<button type="button" id="nextEvidence" aria-keyshortcuts="ArrowRight" title="다음 근거 (→)">다음 근거</button></div>';
+  $('detailBody').before(nav);
+  updateUrlNavigation();
+}
+function updateUrlNavigation(){
+  const {ids,position}=urlCursor;
+  $('previousEvidence').disabled=position===0;
+  $('nextEvidence').disabled=position===ids.length-1;
+  $('evidencePosition').textContent='목록 '+ids.length.toLocaleString('ko-KR')+'건 중 '+(position+1).toLocaleString('ko-KR')+'번째';
+}
+function currentEvidenceId(){
+  const {ids,position,reverse}=urlCursor;
+  return ids[reverse?ids.length-1-position:position];
+}
+function stepUrlEvidence(delta){
+  if(!urlCursor) return;
+  const next=urlCursor.position+delta;
+  if(next<0||next>=urlCursor.ids.length) return;
+  const focused=document.activeElement;
+  urlCursor.position=next;
+  const row=table.rows[currentEvidenceId()];
+  openUrlDetail(row[0],savedFocus,row);
+  updateUrlNavigation();
+  if(focused?.disabled||!focused?.isConnected){
+    const control=delta>0?$('previousEvidence'):$('nextEvidence');
+    (focused?.disabled?control:$('closeDetail')).focus({preventScroll:true});
+  }
 }
 function openRow(id, trigger) {
   if(view==='runs'){chooseRun(id,'dashboard');return;}
@@ -2927,6 +2985,7 @@ function openRow(id, trigger) {
     return;
   }
   if(view==='urls'){
+    beginUrlNavigation(id);
     openUrlDetail(row[0],trigger,row);
     if(trigger.hasAttribute('data-score-evidence')) $('urlFindingHeading')?.focus();
     return;
@@ -3081,6 +3140,17 @@ function showGroupMembers(id, memberPage) {
 function closeDetail() {
   $('detailOverlay').close();
   document.documentElement.classList.remove('record-open');
+  if(urlCursor){
+    const id=currentEvidenceId(), moved=id!==urlCursor.initialId;
+    const destination=Math.floor(urlCursor.position/pageSize)+1;
+    urlCursor=null;
+    $('evidenceNavigation').remove();
+    if(page!==destination){page=destination;drawRows();}
+    if(moved||!savedFocus?.isConnected){
+      savedFocus=$('rows').querySelector('.url-row-action[data-row="'+id+'"]');
+      savedFocus?.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
+  }
   if (savedFocus?.isConnected) savedFocus.focus({preventScroll:true});
   savedFocus = null;
   detailBack=null;
@@ -3242,12 +3312,17 @@ document.addEventListener('click',e=>{
     case 'themeToggle':theme(document.documentElement.dataset.theme==='light'?'dark':'light');break;
     case 'openMenu':setContents($('sidebar').hidden);break;
     case 'closeDetail':closeDetail();break;
+    case 'previousEvidence':stepUrlEvidence(-1);break;
+    case 'nextEvidence':stepUrlEvidence(1);break;
     case 'detailBack': {
       if(!detailBack) break;
       const body=$('detailBody');
-      body.innerHTML=detailBack.html;body.scrollTop=detailBack.scroll;
-      $('detailContext').textContent=detailBack.context;detailBack=null;
-      body.querySelector('[data-url-detail]')?.focus({preventScroll:true});
+      const prior=detailBack;
+      detailBack=null;
+      body.replaceChildren(prior.contents);
+      $('detailContext').textContent=prior.context;
+      body.scrollTop=prior.scroll;
+      prior.trigger.focus({preventScroll:true});
       break;
     }
     case 'clearUrlContext':assetHost='';urlEvidenceFilter='';page=1;render();$('search').focus();break;
@@ -3268,6 +3343,11 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{
+  if(urlCursor&&recordWindow.open&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&
+      !e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.isComposing&&
+      !e.target.closest('input,textarea,select,[contenteditable="true"]')&&window.getSelection()?.isCollapsed!==false){
+    e.preventDefault();stepUrlEvidence(e.key==='ArrowRight'?1:-1);return;
+  }
   if (e.key==='Escape' && !recordWindow.open && !$('sidebar').hidden) setContents(false,true);
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[tabindex]')){e.preventDefault();e.target.click();}
 });
