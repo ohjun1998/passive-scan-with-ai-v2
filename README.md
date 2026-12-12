@@ -97,6 +97,22 @@ URL 하나에 확정 항목이 여러 개면 각각 다른 항목 ID를 사용�
 - **Codex CLI**에서 ChatGPT 계정으로 로그인한 뒤 `python candidate_review.py dashboard.html --list`로 후보 묶음을 확인합니다. `python candidate_review.py dashboard.html --group 2`처럼 묶음을 지정하면 검토 결과가 포함된 새 HTML을 만듭니다. 모델에는 규칙 유형과 HTTP 상태 집계만 전달합니다.
 - **보고서에 질문**은 로컬 뷰어에서 답변에 필요한 집계를 ChatGPT에 전달합니다. [설치와 사용 방법](docs/report-chat.md)
 
+## 로컬 모델로 보고서에 질문하기 (--local-llm)
+
+로그인이나 외부 전송 없이, 같은 PC에서 실행 중인 OpenAI 호환 모델 서버(기본: Halogen `http://127.0.0.1:8731`)로 보고서에 질문합니다.
+
+```bash
+python report_chat.py 보고서.html --local-llm
+```
+
+| 단계 | 질문 예 | 모델에 전달되는 것 |
+| --- | --- | --- |
+| 지표 요약 | "전체 URL 수", "5xx 이전이랑 비교" | 검증된 집계 숫자만 (ChatGPT 경로와 동일) |
+| 필터 목록 | "4xx 목록 보여줘", "admin.example.com 신규 URL" | 조건에 맞는 URL 표 조각 (최대 200행) |
+| 본문 검색 | "결제 관련 메모가 있는 주소" | 키워드로 검색한 URL·상태 변경·검토 메모 행 (최대 40행) |
+
+목록·본문 검색 질문에서는 보고서의 URL과 메모가 모델로 전달되므로 `--local-llm`을 명시적으로 켠 실행에서만 동작합니다. 서버 주소와 모델은 `LOCAL_LLM_BASE`, `LOCAL_LLM_MODEL` 환경변수로 바꿀 수 있으며, 루프백 주소만 허용합니다. 답변은 길이 상한과 근거 범위를 검증하며, 기록에 없는 내용(취약점 판정·재현 방법 등)은 요구해도 생성하지 않도록 지침을 제한합니다.
+
 ## 테스트
 
 `Offline Report CI`는 `main` 업데이트와 Pull Request에서 자동으로 실행되며 수동 실행도 가능합니다. 예제 자료를 이용한 오프라인 회귀 테스트이며 `TARGET_DOMAINS`를 읽거나 정찰 워크플로를 시작하지 않습니다.
