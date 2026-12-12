@@ -138,6 +138,41 @@ const compareSummary=()=>'비교할 이전 실행이 없습니다.';
         for output in outputs[1:]:
             self.assertNotIn('실행별 저장 건수',output)
 
+    def test_first_screen_explains_recorded_zeros_missing_data_and_review_clues(self):
+        missing, empty, scored = self.evaluate("""(() => {
+          const render=(fields)=>{run={scope:[],urls:[['/a','','200']],...fields};return overview();};
+          return [render({}),render({secrets:[],verifiedFindings:[]}),
+            render({verifiedFindings:[{url:'/a',id:'x',title:'Test',status:'confirmed',
+              cvssScore:0,cvssVersion:'4.0',evidence:'Record 1'}]})];
+        })()""")
+        self.assertIn('확정 판정 자료 미포함', missing)
+        self.assertIn('민감정보 탐지 기록</span><strong>자료 미포함', missing)
+        self.assertNotIn('탐지 기록 0건', missing)
+        self.assertIn('저장된 목록이 비어', empty)
+        self.assertIn('검사 여부는 확인할 수 없습니다', empty)
+        self.assertIn('점수와 근거를 갖춘 확정 기록이 없어', empty)
+        self.assertIn('규칙 일치 단서', empty)
+        self.assertIn('확정 점수가 있는 URL</dt><dd>1', scored)
+        self.assertIn('URL별 최고 CVSS', scored)
+        self.assertNotIn('미산정', scored)
+
+    def test_only_explicit_gap_has_one_entry_point_in_the_summary(self):
+        full, collect, missing, invalid, zero = self.evaluate("""(() => {
+          const render=(unlinked,mode='full')=>{
+            run={executionOptions:{mode},urlCollection:{uniqueUrls:8},
+              urlCoverage:{total:8,counts:{response:5,excluded:1,unlinked}}};
+            return overview();
+          };
+          return [render(2),render(2,'collect'),render(undefined),render(4),render(0)];
+        })()""")
+        link = 'data-url-evidence="unlinked"'
+        self.assertEqual(full.count(link), 1)
+        self.assertLess(full.index(link), full.index('id="resultsOverview"'))
+        self.assertIn('응답 결과 미연결 URL 2개 보기', full)
+        self.assertIn('요청 생략 URL 2개 보기', collect)
+        for output in (missing, invalid, zero):
+            self.assertNotIn(link, output)
+
     def test_archive_uncomparable_and_public_truncated_sources_have_distinct_links(self):
         archive, public = self.evaluate("""(() => {
           run={archiveRecon:{scope:{assets:[]},paths:[],sources:[],business:{groups:[]},

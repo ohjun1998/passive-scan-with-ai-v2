@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="url-review-priority" content="1">
-<meta name="report-overview-version" content="4">
+<meta name="report-overview-version" content="5">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file: data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Passive Scan with AI · 통합 보고서</title>
@@ -268,6 +268,7 @@ body {
 }
 .shell { max-width: 1550px; min-height: 100vh; margin: 0 auto; padding: 12px clamp(12px,3.2vw,52px) 30px; }
 html { scroll-padding-top: 90px; }
+html[data-screen="urls"] { scroll-padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
 .report-mast {
   position: sticky; top: 10px; z-index: 30; isolation: isolate;
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; min-height: 58px;
@@ -582,6 +583,7 @@ body{background:var(--wall) fixed;min-height:100vh;letter-spacing:-.015em}
 @supports(backdrop-filter:blur(1px)){.detail-window,.contents-frame{backdrop-filter:blur(18px) saturate(135%);-webkit-backdrop-filter:blur(18px) saturate(135%)}.contents-frame{background:var(--lens)}}
 @media(max-width:700px){
  .shell{padding:10px 15px 112px}.topbar{margin-top:24px;display:block}.date-pill{font-size:11px}.top-actions{margin-top:6px}
+ html[data-screen="urls"] { scroll-padding-bottom: calc(134px + env(safe-area-inset-bottom)); }
  .report-mast{display:flex;justify-content:space-between;top:8px;padding:3px 8px}.mast-tools{margin-inline-start:auto}
  .quick-nav{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(calc(100% - 26px),500px);box-sizing:border-box;padding:5px;gap:2px;border-radius:26px;border:1px solid var(--glass-rim);background:var(--menu-bg);box-shadow:inset 1px 1px 1px var(--glass-glint),inset -1px -1px 2px var(--edge-blue),0 8px 24px #110b2580}
  @supports(backdrop-filter:blur(1px)){.quick-nav{background:var(--lens);backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%)}}
@@ -757,7 +759,7 @@ html[data-screen=dashboard] .kpis>.kpi{min-height:118px;padding:15px}html[data-s
 .report-chat button:disabled{cursor:default;opacity:.55}
 .report-chat [hidden]{display:none}
 @media(max-width:700px){.report-chat-launch,.report-chat{--chat-bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px);--chat-right:max(12px,env(safe-area-inset-right))}}
-.review-focus{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title actions" "context actions" "counts counts";gap:0 16px;align-items:center;padding:clamp(15px,2vw,23px);margin-bottom:12px}
+.review-focus{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title actions" "context actions" "counts counts" "basis basis";gap:0 16px;align-items:center;padding:clamp(15px,2vw,23px);margin-bottom:12px}
 .review-focus h2{grid-area:title;font-size:clamp(21px,2.2vw,28px);line-height:1.2;letter-spacing:-.04em;margin:0}
 .focus-context{grid-area:context;color:var(--muted);font-size:14px;line-height:1.35;margin:4px 0 0;overflow-wrap:anywhere}
 .focus-counts{grid-area:counts;display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:12px;border-top:1px solid var(--line);padding:12px 0 0;margin:13px 0 0}
@@ -765,14 +767,17 @@ html[data-screen=dashboard] .kpis>.kpi{min-height:118px;padding:15px}html[data-s
 .focus-count dd{margin:3px 0 0;font:650 clamp(23px,2.5vw,31px)/1.12 system-ui;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .focus-count dd small{color:var(--muted);font-size:13px;margin-inline-start:3px}.focus-count dd.no-score{font-size:clamp(19px,2vw,24px);color:var(--muted)}
 .focus-actions{grid-area:actions;display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
-.focus-primary{min-height:44px;border:1px solid var(--text);background:var(--text);color:var(--panel-solid);border-radius:11px;padding:10px 17px;font:inherit;font-weight:650}
+.focus-basis{grid-area:basis;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:0 18px;margin-top:8px;color:var(--muted);font-size:14px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+.focus-basis span{flex:1 1 15rem}
+.focus-basis .result-link{min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.focus-primary{max-width:100%;overflow-wrap:anywhere;min-height:44px;border:1px solid var(--text);background:var(--text);color:var(--panel-solid);border-radius:11px;padding:10px 17px;font:inherit;font-weight:650}
 .focus-primary:hover{opacity:.88}
 .focus-empty{color:var(--muted);margin:0}.focus-publication{margin-bottom:14px;padding:14px 18px;font-size:14px}
 .focus-publication p{margin:4px 0 0}
 .review-statistics{margin:14px 0;border-top:1px solid var(--line)}
 .review-statistics>summary{cursor:pointer;padding:16px 2px;font-weight:600;font-size:15px;color:var(--muted)}
 .review-statistics[open]>summary{color:var(--text)}.review-statistics>summary:focus-visible{outline-offset:2px}
-@media(max-width:600px){.review-focus{padding:14px;gap:0 8px}.focus-counts{gap:8px;margin:10px 0 0;padding:10px 0 0}.focus-count dt{font-size:13px}.focus-count dd{font-size:clamp(22px,5vw,26px)}.focus-count dd small{font-size:12px}.focus-actions{max-width:138px;flex-direction:column;align-items:flex-end;gap:1px}.focus-primary{font-size:14px;padding:8px 10px}.focus-context{font-size:13px}}
+@media(max-width:600px){.review-focus{padding:14px;gap:0 8px}.focus-counts{gap:8px;margin:10px 0 0;padding:10px 0 0}.focus-count dt{font-size:13px}.focus-count dd{font-size:clamp(22px,5vw,26px)}.focus-count dd small{font-size:12px}.focus-actions{max-width:138px;min-width:0;flex-direction:column;align-items:flex-end;gap:1px}.focus-primary{font-size:14px;padding:8px 10px}.focus-context{font-size:13px}}
 #resultsOverview{margin:14px 0}
 #resultsHeading{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html[data-screen=dashboard] .dashboard-picker{margin:8px 0}
@@ -798,7 +803,6 @@ html[data-screen=dashboard] .dashboard-picker{margin:8px 0}
 .http-1{background:#a188dd}.http-2{background:#52b09e}.http-3{background:#718ce0}.http-4{background:#d6a15c}.http-5{background:#d47187}
 @media(max-width:900px){.results-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:550px){.results-grid{gap:8px}.result-card{padding:13px 10px;border-radius:12px}.result-card h3{font-size:15px;margin-bottom:8px}
-.result-card[data-result-section=http]{grid-column:1/-1}.result-card[data-result-section=execution]{grid-column:1/-1}
 .result-list li>button,.result-list li>div{font-size:13px;gap:5px;min-height:35px}.result-list strong{font-size:13px}
 .result-list li>button{min-height:42px}.result-legend{justify-content:space-between;gap:4px 8px}.result-distribution{margin:9px 0}
 .result-card[data-result-section=execution] .result-list{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}}
@@ -808,7 +812,11 @@ html[data-screen=dashboard] .dashboard-picker{margin:8px 0}
 .history-counts caption{text-align:start;color:var(--muted);font-size:13px;padding-bottom:5px}
 .history-counts td,.history-counts th{padding:6px 3px;text-align:end;overflow-wrap:anywhere;white-space:normal}
 .history-counts th:first-child{text-align:start;width:27%}
-@media(max-width:550px){.results-grid>.result-card[data-result-section=history]:first-child{grid-column:1/-1}.result-card[data-result-section=http] .result-link{min-height:44px}}
+@media(min-width:360px) and (max-width:550px){
+  .results-grid>.result-card[data-result-section=history]:first-child,
+  .result-card:is([data-result-section=http],[data-result-section=review],[data-result-section=execution]){grid-column:1 / span 2}
+}
+@media(max-width:550px){.result-card[data-result-section=http] .result-link{min-height:44px}}
 </style></head>
 <body>
 <div class="shell">
@@ -1970,10 +1978,10 @@ function focusCount(label,n,unit='개') {
   return '<div class="focus-count"><dt>'+label+'</dt><dd'+(recorded?'':' class="no-score"')+'>'+
     (recorded?n.toLocaleString('ko-KR')+'<small>'+unit+'</small>':'미산정')+'</dd></div>';
 }
-function focusPanel(title,context,counts,actions) {
+function focusPanel(title,context,counts,actions,basis='') {
   return '<section class="panel review-focus" aria-labelledby="focusTitle"><h2 id="focusTitle">'+title+'</h2>'+
     (context?'<p class="focus-context">'+escape(context)+'</p>':'')+
-    '<dl class="focus-counts">'+counts+'</dl><div class="focus-actions">'+actions+'</div></section>';
+    '<dl class="focus-counts">'+counts+'</dl><div class="focus-actions">'+actions+'</div>'+basis+'</section>';
 }
 function focusButton(label,attributes) {
   return '<button type="button" class="focus-primary" '+attributes+'>'+label+'</button>';
@@ -1994,8 +2002,15 @@ function reviewFocus() {
   const scope=run.scope||[];
   const context=[run.runId?'실행 #'+run.runId:'',scope.length?'등록 범위 '+scope[0]+(scope.length>1?' 외 '+(scope.length-1)+'개':''):''].filter(Boolean).join(' · ');
   const actions=counts.total?focusButton('URL 검토 시작','id="startUrlReview"'):'<p class="focus-empty">이 실행에는 검토할 URL이 없습니다.</p>';
+  const unlinked=run.urlCoverage?.counts?.unlinked;
+  const gap=Number.isSafeInteger(unlinked)&&unlinked>0&&unlinked<=counts.total-counts.response?
+    resultAction((collectionOnly()?'요청 생략':'응답 결과 미연결')+' URL '+resultNumber(unlinked,'개')+' 보기','data-url-evidence="unlinked"'):'';
+  const basis=scored?'판정 근거가 있는 확정 기록 중 URL별 최고 CVSS 점수를 표시합니다.':
+    Array.isArray(run.verifiedFindings)?'점수와 근거를 갖춘 확정 기록이 없어 미산정으로 표시합니다.':
+      '확정 판정 자료 미포함';
   return focusPanel('결과 대시보드',context,focusCount('수집된 고유 URL',counts.total)+
-    focusCount('HTTP 응답 기록',counts.response)+focusCount('확정 점수가 있는 URL',scored||null),actions);
+    focusCount('HTTP 응답 기록',counts.response)+focusCount('확정 점수가 있는 URL',scored||null),actions,
+    '<div class="focus-basis">'+gap+'<span>'+basis+'</span></div>');
 }
 function publicReviewFocus() {
   const tables=run.extra||[], first=tables.findIndex(t=>t.rows.length);
@@ -2025,17 +2040,14 @@ function resultCard(key,title,body) {
 function resultList(rows) { return '<ul class="result-list">'+rows.join('')+'</ul>'; }
 function resultNote(message) { return '<p class="result-note">'+escape(message)+'</p>'; }
 function resultAction(label,attributes) { return '<button class="result-link" type="button" '+attributes+'>'+label+'</button>'; }
-function httpResult(classes,coverage) {
-  const unlinked=coverage?.counts?.unlinked;
-  const gap=Number.isSafeInteger(unlinked)&&unlinked>0?resultAction(
-    (collectionOnly()?'요청 생략':'응답 결과 미연결')+' URL '+resultNumber(unlinked,'개')+' 보기','data-url-evidence="unlinked"'):'';
-  if(!Array.isArray(classes))return resultCard('http','HTTP 응답 분포',resultNote('URL별 마지막 응답 상태 분포가 기록되지 않았습니다.')+gap);
+function httpResult(classes) {
+  if(!Array.isArray(classes))return resultCard('http','HTTP 응답 분포',resultNote('URL별 마지막 응답 상태 분포가 기록되지 않았습니다.'));
   const total=classes.reduce((a,b)=>a+b,0);
   const segments=classes.map((n,i)=>n?'<span class="http-'+(i+1)+'" style="flex-grow:'+n+'"></span>':'').join('');
   const legend=classes.map((n,i)=>'<li><span class="http-dot http-'+(i+1)+'" aria-hidden="true"></span><span>'+(i+1)+'xx</span><strong>'+resultNumber(n,'')+'</strong></li>').join('');
   return resultCard('http','HTTP 응답 분포','<div class="result-distribution" aria-hidden="true">'+segments+'</div>'+
     '<ul class="result-legend" aria-label="HTTP 상태별 URL 수">'+legend+'</ul>'+
-    resultNote('URL별 마지막 응답 코드 기준')+(total?resultAction('응답이 기록된 URL 보기','data-url-evidence="response"'):'')+gap);
+    resultNote('URL별 마지막 응답 코드 기준')+(total?resultAction('응답이 기록된 URL 보기','data-url-evidence="response"'):''));
 }
 function savedReviewResult(m) {
   const aiStates={missing:'미기록',empty:'대상 없음',unavailable:'결과 확인 불가',partial:'일부 완료',completed:'완료'};
@@ -2043,10 +2055,10 @@ function savedReviewResult(m) {
   return resultCard('review','검토 현황',resultList([
     resultRow('미검토 기록',resultNumber(m.unreviewed,'건'),'data-dashboard-review="unreviewed"'),
     resultRow('AI 검토 완료 URL',reviewed,'data-view="aiReview"'),
-    resultRow('규칙 일치 묶음',resultNumber(m.rules,'개'),'data-view="risk"'),
+    resultRow('규칙 일치 단서',resultNumber(m.rules,'묶음'),'data-view="risk"'),
     resultRow('검사 제외 URL',resultNumber(m.excludedUrls,'개'),'data-url-evidence="excluded"'),
-    resultRow('민감정보 탐지 기록',resultNumber(m.secrets,'건'),'data-view="secrets"')
-  ]));
+    resultRow('민감정보 탐지 기록',m.secrets===null?'자료 미포함':resultNumber(m.secrets,'건'),'data-view="secrets"')
+  ])+(m.secrets===0?resultNote('탐지 기록 0건은 저장된 목록이 비어 있다는 뜻입니다. 검사 여부는 확인할 수 없습니다.'):''));
 }
 function savedEvidenceResult(m) {
   const screenStates={missing:'미기록',disabled:'미적용',recovered:'복구본 미포함',pending:'집계 중'};
@@ -2139,7 +2151,7 @@ function standardResultCards() {
     resultRow('URL 수집 출처',resultNumber(m.sourceTypes,'종'),'data-dashboard-urls="all"'),
     resultRow('JavaScript 주소',resultNumber(m.scripts,'개'),'data-dashboard-urls="javascript"')
   ]));
-  return [historyResult(run.historyComparison),httpResult(m.httpClasses,run.urlCoverage),savedReviewResult(m),
+  return [historyResult(run.historyComparison),httpResult(m.httpClasses),savedReviewResult(m),
     savedEvidenceResult(m),inventory,executionResult(run)].join('');
 }
 function archiveResultCards(r) {
