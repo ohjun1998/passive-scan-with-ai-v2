@@ -57,37 +57,14 @@ async function narrate(style){
   if(cache.has(key)){
     stats.hits++;addMessage({ai:true,question,text:cache.get(key),footer:footer+' · 저장된 답변'});return;
   }
-  const controller=new AbortController(), id=crypto.randomUUID();
   const stamp=()=>new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
   const msg={ai:true,question,text:'',footer:'로컬 AI · 생성 중 · 아직 검증되지 않은 초안입니다.'};
-  job={id,controller};
   addMessage(msg);
-  const start=performance.now(), clock=setInterval(()=>{
-    if($('elapsed'))$('elapsed').textContent=`요약 중 · ${Math.floor((performance.now()-start)/1000)}초`;
-  },500);
-  const deadline=setTimeout(stop,185000);
-  let usage=null, done=false;
   try{
-    stats.calls++;
-    const response=await api('explain',{total,unique,duplicates,recorded,style,job:id},controller.signal);
-    const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
-    let rest='';
-    for(;;){
-      const chunk=await reader.read();
-      if(chunk.done)break;
-      const lines=(rest+chunk.value).split('\n');rest=lines.pop();
-      for(const line of lines){
-        const part=JSON.parse(line);
-        if(part.error)throw Error(part.error);
-        if(part.cancelled)throw new DOMException('취소','AbortError');
-        if(part.text)msg.text+=part.text;
-        if(part.inputTokens!=null)usage=part;
-        done=done||part.done;
-      }
+    msg.text=await modelText({total,unique,duplicates,recorded,style}, text=>{
+      msg.text=text;
       if(selected===r.id)paintMessages();
-    }
-    if(!done||!msg.text.trim())throw Error('요약이 완료되지 않았습니다.');
-    stats.ms.push(performance.now()-start);if(usage)stats.usage.push(usage);
+    });
     if(!Insights.matchesCounts(msg.text,r)){
       msg.text='원본에서 확인할 수 없는 숫자가 있어 요약을 표시하지 않았습니다. 집계 근거를 확인하세요.';
       msg.footer='로컬 AI · 수치 확인 필요';
@@ -99,6 +76,54 @@ async function narrate(style){
     msg.text=err.name==='AbortError'?'요약을 취소했습니다.':err.message+' · 연결 상태를 확인하고 다시 시도하세요.';
     msg.footer='로컬 AI · 미완료';
   }finally{
-    clearInterval(clock);clearTimeout(deadline);job=null;paintMessages();
+    paintMessages();
+  }
+}
+
+// Both summaries share cancellation, token counts and the existing local endpoint.
+async function modelText(facts, onText) {
+  if (job) throw Error('진행 중인 요약을 마친 후 다시 요청하세요.');
+  const controller = new AbortController();
+  const id = crypto.randomUUID();
+  job = {id, controller};
+  document.body.classList.add('mg-generating');
+  paintMessages();
+  const start = performance.now();
+  const clock = setInterval(() => {
+    const label = $('elapsed');
+    if (label) label.textContent = `요약 중 · ${Math.floor((performance.now()-start)/1000)}초`;
+  }, 500);
+  const deadline = setTimeout(stop, 185000);
+  let text = '', usage = null, done = false;
+  try {
+    stats.calls++;
+    const response = await api('explain', {...facts,job:id}, controller.signal);
+    const stream = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    for (;;) {
+      const chunk = await stream.read();
+      if (chunk.done) break;
+      const lines = (buffer + chunk.value).split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        const part = JSON.parse(line);
+        if (part.error) throw Error(part.error);
+        if (part.cancelled) throw new DOMException('취소', 'AbortError');
+        if (part.text) text += part.text;
+        if (part.inputTokens != null) usage = part;
+        if (part.done) done = true;
+      }
+      if (text) onText(text);
+    }
+    if (!done || !text.trim()) throw Error('요약이 완료되지 않았습니다.');
+    stats.ms.push(performance.now()-start);
+    if (usage) stats.usage.push(usage);
+    return text;
+  } finally {
+    clearInterval(clock);
+    clearTimeout(deadline);
+    job = null;
+    document.body.classList.remove('mg-generating');
+    paintMessages();
   }
 }

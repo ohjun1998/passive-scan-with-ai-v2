@@ -19,7 +19,7 @@ function paintRows(){
   page=Math.max(0,Math.min(page,count-1));
   const data=shown.slice(page*size,page*size+size);
   const checkAll=data.length&&data.every(r=>checked.has(r.id));
-  const text=checked.size?checked.size+'건 백업':'전체 백업';
+  const text=checked.size?checked.size+'건 백업':'보고서 전체 백업';
   $('rows').innerHTML=`<div class="row wrap bar"><b>${number(shown.length)}건</b><div class="line">
     ${checked.size?button('uncheck','선택 해제','','small'):''}${button('csv','검색 결과 CSV','download','small')}${example?'':button('backup',text,'box','small')}</div></div>
     <div class="scroll"><table><thead><tr>${example?'':`<th><input type="checkbox" id="all" aria-label="현재 페이지 선택" ${checkAll?'checked':''}></th>`}
@@ -66,15 +66,23 @@ async function importFiles(files){
   if(loading||!files.length)return;
   loading=true;
   document.querySelectorAll('[data-do=import]').forEach(el=>el.disabled=true);
-  const errors=[];
+  const errors=[],management=[];
   let added=0, processed=0,first='';
   try{
     for(const [i,file] of files.entries()){
       toast(`불러오는 중 · ${i+1} / ${files.length}`,60000);
       try{
         if(/\.json$/i.test(file.name)){
-          if(file.size>128*1024*1024)throw Error('백업 파일은 128MB 이하만 지원합니다.');
-          added+=await Shelf.restore(await file.text());
+          if(file.size>128*1024*1024)throw Error('JSON 파일은 128MiB까지 불러올 수 있습니다.');
+          const raw=await file.text();
+          let data;
+          try { data=JSON.parse(raw); }
+          catch { throw Error('JSON을 읽을 수 없습니다. 파일 형식과 저장 상태를 확인하세요.'); }
+          if (data?.format!=='report-center-3') {
+            management.push(await Management.importData(data,file.name));
+            continue;
+          }
+          added+=await Shelf.restore(raw);
         }else{
           const rows=await readHeader(file);
           added+=await Shelf.add(rows);
@@ -89,7 +97,17 @@ async function importFiles(files){
       selected=first;
       await load();loading=false;navigate(curr?'home':'box');
     }
-    const done=`파일 ${processed}개 처리 · 새 요약 ${added}건 저장`;
+    loading=false;
+    if (management.length) {
+      if (example) {
+        example=false;
+        await load();
+      }
+      await Management.finishImports(management.at(-1).tab);
+    }
+    const results=management.map(item=>item.message);
+    if(processed) results.unshift(`보고서 파일 ${processed}개 처리 · 새 요약 ${added}건 저장`);
+    const done=results.join(' · ') || '가져온 자료가 없습니다.';
     toast(done+(processed&&!added?' · 기존 항목은 유지했습니다.':''));
     if(errors.length)alertBox('가져오기 결과',done+'\n\n'+errors.join('\n'));
   }finally{

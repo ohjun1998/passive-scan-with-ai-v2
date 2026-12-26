@@ -10,6 +10,8 @@ from urllib.parse import urlsplit
 
 _DEFAULT_MODEL = "halogen-qwen3.8-flash-next"
 _FIELDS = {"total", "unique", "duplicates", "recorded"}
+_OPEN_FIELDS = {"overdue", "unassigned", "awaiting", "highOpen"}
+_MANAGEMENT_FIELDS = _OPEN_FIELDS | {"total", "closed", "reopened", "assessed", "passed"}
 _LIMIT = 2 * 1024 * 1024
 _PROMPT = (
     "한국어로 문서의 기록 현황만 설명하세요. total은 전체 행, unique는 고유 항목, "
@@ -17,6 +19,15 @@ _PROMPT = (
     "null은 미집계이며 0과 다릅니다. 제공된 숫자만 사용하고 원인이나 추이를 추측하지 마세요. "
     "style 값이 brief이면 한 문장으로 요약하고 quality이면 누락된 정보와 기록 현황을 "
     "세 문장 이내로 설명하세요. 서식 없이 본문만 출력하세요."
+)
+_MANAGEMENT_PROMPT = (
+    "경영진이 읽을 한국어 업무 현황을 세 문장 이내로 작성하세요. "
+    "total은 전체 업무, closed는 완료, reopened는 재개된 업무입니다. "
+    "미완료 업무 중 overdue는 기한 경과, unassigned는 담당자 미지정, "
+    "awaiting은 검토 대기, highOpen은 우선순위가 높은 업무입니다. "
+    "이 항목들은 겹칠 수 있으니 합산하지 마세요. assessed는 평가 수, passed는 그중 통과 수입니다. "
+    "주어진 숫자만 사용해 현황을 요약하고 필요한 경우에만 담당자 배정, 일정 확인, 증빙 검토 중 "
+    "집계에 근거한 다음 조치를 짧게 권하세요. 원인, 추이, 이름, 날짜를 추측하지 마세요."
 )
 
 
@@ -58,6 +69,15 @@ def _count(value):
 
 
 def _check(facts):
+    if type(facts) is dict and facts.get("style") == "management":
+        if (set(facts) != _MANAGEMENT_FIELDS | {"style"}
+                or any(not _count(facts[k]) or facts[k] > 1_000_000 for k in _MANAGEMENT_FIELDS)):
+            raise ValueError("업무 현황 집계에는 0부터 100만까지의 정수만 입력할 수 있습니다.")
+        remaining = facts["total"] - facts["closed"]
+        if (remaining < 0 or any(facts[k] > remaining for k in _OPEN_FIELDS)
+                or facts["reopened"] > facts["total"] or facts["passed"] > facts["assessed"]):
+            raise ValueError("업무 및 평가 건수의 집계 기준을 확인해 주세요.")
+        return
     if (type(facts) is not dict or set(facts) != _FIELDS | {"style"}
             or facts["style"] not in ("brief", "quality")
             or any(facts[k] is not None and not _count(facts[k]) for k in _FIELDS)):
@@ -121,8 +141,9 @@ def _packets(response):
 def explain(facts, cancel):
     """Yield text deltas and optional usage. Cancellation ends iteration quietly."""
     _check(facts)
+    prompt = _MANAGEMENT_PROMPT if facts["style"] == "management" else _PROMPT
     payload = {"model": _model(), "temperature": 0, "max_tokens": 512, "messages": [
-        {"role": "system", "content": _PROMPT},
+        {"role": "system", "content": prompt},
         {"role": "user", "content": json.dumps(facts, allow_nan=False)},
     ]}
     for stream in (True, False):

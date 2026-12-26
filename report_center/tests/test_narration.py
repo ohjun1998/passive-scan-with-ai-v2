@@ -9,6 +9,8 @@ from report_center import narration
 
 
 FACTS = dict(total=12, unique=10, duplicates=2, recorded=9, style="brief")
+MANAGEMENT = dict(style="management", total=12, closed=9, overdue=3, unassigned=2,
+                  awaiting=1, highOpen=3, reopened=5, assessed=8, passed=7)
 
 
 class Model(BaseHTTPRequestHandler):
@@ -78,6 +80,36 @@ class NarrationTest(unittest.TestCase):
         facts = {**FACTS, "recorded": None, "style": "quality"}
         self.assertEqual(list(narration.explain(facts, self.cancel)), [{"text": "요약"}])
         self.assertEqual([body["stream"] for _, body in self.server.calls], [True, False])
+
+    def test_management_uses_only_counts_and_allows_overlapping_groups(self):
+        empty = dict.fromkeys(MANAGEMENT, 0)
+        empty["style"] = "management"
+        upper = dict(MANAGEMENT, total=1_000_000, reopened=1_000_000, assessed=1_000_000,
+                     passed=1_000_000)
+        for facts in (empty, MANAGEMENT, upper):
+            with self.subTest(facts=facts):
+                parts = list(narration.explain(facts, self.cancel))
+                self.assertEqual(parts[-1], {"inputTokens": 17, "outputTokens": 3})
+                _, payload = self.server.calls[-1]
+                self.assertEqual(payload["model"], "local-model")
+                instructions, user = payload["messages"]
+                self.assertIn("경영진", instructions["content"])
+                self.assertEqual(json.loads(user["content"]), facts)
+        self.assertEqual(len(self.server.calls), 3)
+
+    def test_management_rejects_invalid_metrics_before_model_call(self):
+        for change in ({"notes": "extra text"}, {"total": 1_000_001}, {"passed": -1},
+                       {"assessed": True}, {"closed": None}, {"overdue": 1.0}, {"total": "12"},
+                       {"closed": 13}, {"overdue": 4}, {"unassigned": 4}, {"awaiting": 4},
+                       {"highOpen": 4}, {"reopened": 13}, {"passed": 9}, {"style": "brief"}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                list(narration.explain({**MANAGEMENT, **change}, self.cancel))
+        for field in MANAGEMENT:
+            partial = MANAGEMENT.copy()
+            del partial[field]
+            with self.subTest(missing=field), self.assertRaises(ValueError):
+                list(narration.explain(partial, self.cancel))
+        self.assertFalse(self.server.calls)
 
     def test_interrupt_before_first_token(self):
         self.server.mode = "stall"

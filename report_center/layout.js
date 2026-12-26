@@ -4,6 +4,7 @@ const session = document.querySelector('meta[name=session]').content;
 const {labels,keys,number,format,change} = Insights;
 const esc = v => String(v??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths = {
+ manage:'M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-6',
  home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  chart:'M3 3v18h18M7 13l4-5 4 4 6-7M16 5h5v5',
  box:'M4 9h16v12H4zM2 4h20v5H2zM9 13h6',
@@ -27,7 +28,7 @@ const ib=(a,t,s,v='',extra='')=>button(a,t,s,'icon '+extra,v);
 const option=(v,t,k)=>`<option value="${esc(v)}" ${String(v)===String(k)?'selected':''}>${esc(t)}</option>`;
 const stages={basic:'기본판',final:'최종판',recovered:'복구본',unknown:'판본 미상'};
 const states={unread:'읽기 전',reading:'검토 중',done:'검토 완료'};
-const pages={home:'종합 현황',chart:'변경 이력',box:'보관함',chat:'집계 도우미',settings:'설정'};
+const pages={home:'종합 현황',chart:'변경 이력',manage:'보안 관리',box:'보관함',chat:'집계 도우미',settings:'설정'};
 const fmt = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const date = r=>fmt.format(new Date(r.date)).replace(/\.\s/g,'.').replace(/\.(\d\d:\d\d)$/,' $1');
 const short = r=>date(r).slice(5,10).replace('.','/');
@@ -90,13 +91,14 @@ function render(){
   $('nav').querySelector('.active').setAttribute('aria-current','page');
   $('foot').innerHTML=`<a href="${archiveLink}" target="_blank" rel="noopener noreferrer">${icon('ext',16)}<span>기존 보고서 보관함</span></a>${button('fold',prefs.fold?'메뉴 펼치기':'메뉴 접기','fold')}`;
   $('top').innerHTML=`<div class="line"><b class="mobile-title">보고서 센터</b><span class="desk">보고서 센터</span><span class="desk slash">/</span><strong class="desk">${pages[route]}</strong>${example?button('exit','예시 종료','close','sample'):'<span class="chip local"><i></i>로컬</span>'}</div><div class="line">${ib('theme',prefs.dark?'밝은 화면':'어두운 화면',prefs.dark?'sun':'moon')}${button('import',loading?'읽는 중':'가져오기','plus','primary')}</div>`;
-  const context=curr && !['box','settings'].includes(route);
+  const context=curr && !['box','settings','manage'].includes(route);
   const h=`<div class="heading"><div><h1>${pages[route]}</h1>${context?`<div class="line meta">${source(curr)}${example?'<b class="demo">예시 데이터</b>':''}</div>`:''}</div>
-    ${context?`<div class="line pick">${picker('current',live,curr,'현재 보고서')}${example?'':ib('edit','메모 및 분류','edit',selected)}</div>`:''}</div>`;
+    ${context?`<div class="line pick">${picker('current',live,curr,'현재 보고서')}${example?'':ib('edit','메모 및 분류','edit',selected)}${!example&&route==='home'?Governance.act('link','조치 연결','','small','plus'):''}</div>`:''}</div>`;
   const issue=storageError?`<p class="warning">${esc(storageError)}</p>`:'';
   const note=context && curr.warnings.length?`<p class="warning">${curr.warnings.map(esc).join(' ')}</p>`:'';
   let body;
-  if(route==='settings')body=settings();
+  if(route==='manage')body=Management.view();
+  else if(route==='settings')body=settings();
   else if(route==='box' && records.length)body=archive();
   else if(!curr)body=empty();
   else if(route==='home')body=home();
@@ -109,8 +111,8 @@ function render(){
 function empty(){
   if(records.length)return `<section class="panel welcome"><h2>모든 보고서가 휴지통에 있습니다</h2>${button('bin','휴지통 열기','box','primary')}</section>`;
   return `<section class="panel welcome"><div class="mark">${icon('layers',32)}</div><h2>보고서의 변화를 한눈에 확인하세요</h2>
-  <p>저장된 HTML 보고서나 집계 백업 파일을 이곳에 놓으세요.<br>원본은 그대로 두고 요약 수치만 이 브라우저에 보관합니다.</p>
-  <div class="line center">${button('import','파일 선택','plus','primary')}${button('demo','예시 둘러보기','chart')}</div></section>
+  <p>HTML 보고서, 구성품 명세 또는 백업 파일을 이곳에 놓으세요.<br>보고서 요약과 직접 등록한 기록을 이 브라우저에 보관합니다.</p>
+  <div class="line center">${button('import','파일 선택','plus','primary')}${button('nav','보안 관리','manage','','manage')}${button('demo','예시 둘러보기','chart')}</div></section>
   <div class="empty-grid">${[['file','보고서 열기','요약이 포함된 형식 2 HTML을 지원합니다. 여러 파일을 함께 선택할 수 있습니다.'],['chart','이력 비교','같은 기준으로 집계된 최종 보고서 두 건을 선택해 변화량을 확인하세요.'],['chat','집계에 질문','건수와 비율은 바로 계산합니다. 로컬 AI 요약은 설정에서 선택할 수 있습니다.']].map(([i,t,d])=>`<article class="panel">${icon(i,22)}<h3>${t}</h3><p>${d}</p></article>`).join('')}</div>
   <a class="old" href="${archiveLink}" target="_blank" rel="noopener noreferrer">기존 보고서 보관함 열기 ${icon('ext',15)}</a>`;
 }

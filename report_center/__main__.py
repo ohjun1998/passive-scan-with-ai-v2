@@ -1,6 +1,7 @@
 """Start Report Center or export a self-contained reader. Python 3.10+, stdlib."""
 import argparse
 import json
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import secrets
@@ -21,12 +22,15 @@ def document(token=""):
         return (ROOT / name).read_text(encoding="utf-8")
 
     page = source("template.html")
-    for name in ("style.css", "metrics.js", "shelf.js", "insights.js", "layout.js", "overview.js",
-                 "archive.js", "assistant.js", "app.js"):
+
+    def inline(match):
+        name = match.group(1)
         body = source(name)
         if name.endswith(".js"):
-            body = body.replace("</script", r"<\/script")
-        page = page.replace(f"/* {name} */", body)
+            return body.replace("</script", r"<\/script")
+        return body
+
+    page = re.sub(r"/\* ([a-z-]+\.(?:js|css)) \*/", inline, page)
     return page.replace("{{SESSION}}", token).encode("utf-8")
 
 
@@ -124,7 +128,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Passive Scan with AI · 보고서 센터 3.0")
+    parser = argparse.ArgumentParser(description="Passive Scan with AI · 보고서 센터 3.1")
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--no-open", action="store_true")
     parser.add_argument("--export", type=Path, metavar="FILE.html", help="독립형 집계 뷰어 저장")

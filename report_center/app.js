@@ -12,10 +12,10 @@ function settings(){
     <section class="panel"><h2>로컬 보관함</h2>
     <p>브라우저와 포트에 따라 보관함이 구분됩니다. 브라우저 데이터를 지우기 전에 백업하세요. 복원할 때는 가져오기에서 JSON을 선택합니다.</p>
     <div class="row sub">${example?'예시 모드':'저장된 요약 · 휴지통 포함'} <b>${example?'—':number(records.length)+'건'}</b></div>
-    <div class="row sub">요약과 메모의 JSON 크기 <b>${example?'—':number(Math.ceil(new Blob([JSON.stringify(records)]).size/1024))+' KB'}</b></div>
-    ${!example&&records.length?button('backup-all','전체 백업','download','small'):''}</section></div>
+    <div class="row sub">보고서 요약과 메모의 JSON 크기 <b>${example?'—':number(Math.ceil(new Blob([JSON.stringify(records)]).size/1024))+' KB'}</b></div>
+    ${!example&&records.length?button('backup-all','보고서 전체 백업','download','small'):''}</section></div>
     <div class="stack"><section class="panel"><h2>로컬 모델</h2>
-    ${toggle('ai','필요할 때만 AI 요약 사용',session?'집계 도우미에서 요약을 요청할 때만 모델을 호출합니다.':'Python 로컬 뷰어에서 사용할 수 있습니다.',!session)}
+    ${toggle('ai','필요할 때만 AI 요약 사용',session?'집계 도우미와 업무 보고에서 직접 요청할 때만 모델을 호출합니다.':'Python 로컬 뷰어에서 사용할 수 있습니다.',!session)}
     <p>${model?esc(model.model)+' · '+(model.connected?'포트 연결됨':'포트 응답 없음'):'기존 Halogen 설정을 사용합니다.'}</p>
     ${session?button('check','연결 확인','check','small'):''}
     <p class="minor">연결 확인은 로컬 포트의 응답만 확인합니다. 모델의 실제 답변 여부는 요약을 요청하면 확인할 수 있습니다.</p></section>
@@ -26,6 +26,7 @@ function settings(){
 
 async function click(el){
   const a=el.dataset.do,v=el.dataset.v,r=records.find(x=>x.id===v);
+  if (a.startsWith('mg-')) return Management.action(a.slice(3),v);
   switch(a){
     case 'nav':navigate(v);break;
     case 'import':if(!loading)$('files').click();break;
@@ -62,7 +63,7 @@ async function click(el){
     case 'ask':ask(v);break;
     case 'ai':await narrate(v);break;
     case 'cancel':stop();break;
-    case 'clear':cache.clear();toast('저장된 요약을 비웠습니다.');break;
+    case 'clear':cache.clear();Management.clearDraft();toast('저장된 요약을 비웠습니다.');break;
     case 'flag':{
       const m=logs.get(selected)[+v];m.flag=!m.flag;paintMessages();break;
     }

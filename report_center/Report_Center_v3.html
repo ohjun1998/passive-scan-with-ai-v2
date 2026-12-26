@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="session" content="">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; worker-src blob:; form-action 'none'; base-uri 'none'">
-<title>보고서 센터 · Passive Scan with AI 3.0</title>
+<title>보고서 센터 · Passive Scan with AI 3.1</title>
 <style>:root {
   color-scheme: light;
   --bg: #f5f8f7;
@@ -374,13 +374,145 @@ input[role=switch]:checked::before {transform:translateX(17px)}
 #top .sample {padding:5px 9px;min-height:33px;gap:5px;border:0;flex-wrap:nowrap}
 @media(min-width:1024px) {.pick select {width:clamp(320px,29vw,460px)}}
 @media(max-width:400px) {#top .mobile-title {font-size:12px} #top .sample {font-size:11px;padding:3px 6px}}
+
+/* Report Center 3.1 · local management */
+.mg-tabs, .mg-get-started {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
+}
+.mg-tabs .segments {background:var(--line);gap:4px}
+.mg-tabs .segments button {font-size:13.5px;padding:8px 15px}
+.mg-split {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr);gap:var(--gap)}
+.mg-split>.panel {min-width:0}
+.mg-cards .num {margin:7px 0}
+.mg-cards .kpi>b {font-size:14px;color:var(--text)}
+.mg-tiles {display:flex;gap:10px}
+.mg-red {background:var(--cream);color:var(--alert)}
+.mg-late {color:var(--alert);font-weight:650}
+.mg-get-started p {margin:6px 0 0}
+.mg-get-started h2 {color:var(--green)}
+.mg-get-started {border-color:var(--green)}
+.mg-empty {text-align:center;color:var(--muted);margin:auto;padding:36px 12px;font-size:14px}
+.mg-tools {margin-bottom:14px}
+.mg-tools input {flex:1;min-width:150px}
+.mg-tools select {max-width:min(100%,330px)}
+.mg-title {display:grid;max-width:310px;min-width:160px;white-space:normal;gap:2px}
+.mg-title small {font-size:12px;overflow-wrap:anywhere}
+.mg-title button,.mg-split td .text-btn {white-space:normal;overflow-wrap:anywhere;max-width:320px}
+.mg-split td .text-btn {min-width:120px}
+.mg-filter {
+  display:flex;justify-content:space-between;align-items:center;width:100%;padding:11px 1px;
+  border:0;border-radius:0;border-bottom:1px solid var(--line);font-size:14px;font-weight:500;
+}
+.mg-filter:last-child {border:0}
+.mg-filter strong {color:var(--green);font-weight:650}
+.mg-filter strong svg {margin-left:6px}
+.mg-grade {
+  display:grid;grid-template-columns:50px 1fr minmax(45px,auto);align-items:center;gap:14px;
+  padding:9px 0;color:var(--text);font-size:13px;
+}
+.mg-grade>div {height:9px;border-radius:9px;background:var(--soft);overflow:hidden}
+.mg-grade b {text-align:right}
+.mg-grade i {display:block;height:100%;background:var(--green);border-radius:9px}
+.mg-grade i.critical {background:#cc5266}
+.mg-grade i.high {background:#db8042}
+.mg-grade i.medium {background:#dfb24a}
+.mg-grade i.low {background:#3ba789}
+.mg-grade i.none {background:#6691c2}
+.mg-grade i.unscored {background:#8596a5}
+#mg-narrative {margin-block:12px;line-height:1.8}
+#mg-narrative:empty {display:none}
+body:not(.mg-generating) .mg-stop,.mg-generating [data-do="mg-narrate"] {display:none}
+dialog:has(#mg-entry) {width:min(660px,94vw)}
+#mg-entry,.mg-fields {display:grid;gap:13px}
+.mg-fields {border:0;padding:0;margin:0;min-width:0}
+.mg-fields .two {gap:14px}
+.mg-fields label {display:grid;gap:5px;min-width:0;font-weight:600;color:var(--text);font-size:13px}
+.mg-fields input,.mg-fields select,.mg-fields textarea {width:100%;min-width:0;font-size:14px;font-weight:400;color:var(--ink)}
+.mg-fields:disabled :disabled {opacity:1}
+.mg-fields textarea {min-height:58px;height:65px;line-height:1.5}
+.mg-required {color:var(--alert)}
+#mg-entry .minor {margin:0}
+#mg-entry button[type=submit] {min-height:42px}
+.mg-history {font-size:13px;border-top:1px solid var(--edge);padding:12px 0}
+.mg-history summary {cursor:pointer;color:var(--green);padding:5px 0;overflow-wrap:anywhere}
+.mg-revision {margin-left:10px}
+.mg-revision summary {color:var(--text)}
+.mg-revision dl {margin:6px 0 10px;padding:10px 16px;background:var(--soft);border-radius:10px}
+.mg-revision dt {font-weight:700;padding-top:5px}
+.mg-revision dd {margin:2px 0 7px;white-space:pre-wrap;overflow-wrap:anywhere}
+.mg-before {color:var(--muted)}
+#component-view .tags,#assets-table td {max-width:300px;white-space:normal;overflow-wrap:anywhere}
+#component-view .tags {min-width:86px}
+#assets-table td {min-width:115px}
+#assets-table td .chip {margin:2px 0}
+#assets-error {margin-bottom:8px}
+#assets-form textarea {font:13px/1.7 ui-monospace,monospace}
+#assets-form .minor {line-height:1.6}
+@media (max-width:1100px) {
+  .mg-split {grid-template-columns:1fr}
+  .mg-tabs .segments button {padding:6px 9px;font-size:13px}
+}
+@media (max-width:820px) {
+  #nav {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .mg-tabs .segments {width:100%}
+  .mg-tabs .segments button {flex:auto;white-space:nowrap}
+  .mg-tabs>.minor {display:none}
+  #nav button {font-size:10.5px;letter-spacing:-.06em;white-space:nowrap}
+}
+@media (max-width:640px) {
+  .mg-fields .two {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .mg-fields input,.mg-fields select {padding:7px 6px;font-size:13px}
+  .mg-fields input[type=date] {min-width:0}
+  .pick [data-do="mg-link"] {flex:none}
+  .mg-tools {align-items:stretch}
+  .mg-tools input {flex:auto;min-width:125px}
+  .mg-list .line {gap:5px}
+  .mg-tabs .segments {display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+  .mg-tabs .segments button {font-size:12px;padding:5px 2px}
+}
+@media (max-width:365px) {
+  #nav button {font-size:9.5px}
+  #top .sample {font-size:10px}
+  #top button.primary {padding-inline:6px}
+  #top .mobile-title {font-size:11px}
+}
+@media screen and (max-width:640px) {
+  .mg-table,.mg-table tbody,.mg-table tr,.mg-table td {display:block;min-width:0}
+  .mg-table thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .mg-table tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:12px 6px;border-bottom:1px solid var(--line)}
+  .mg-table td,#assets-table .mg-table td {border:0;padding:0;white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:100%}
+  .mg-table td::before {content:attr(data-field);display:block;color:var(--muted);font-size:11.5px}
+  .mg-table td:first-child,.mg-table td[data-field="대조 결과"],.mg-table td[data-field="이름"] {grid-column:1/-1;font-weight:600}
+  .mg-table td:first-child::before,.mg-due td::before {display:none}
+  .mg-due .mg-table tr {grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+  .mg-months .mg-table tr {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mg-months .mg-table td:first-child {grid-column:auto;grid-row:1;align-self:center}
+  .mg-table td .tags,#component-view .mg-table td .tags {min-width:0;max-width:100%;display:block}
+  .mg-title {min-width:0;max-width:none}
+  .mg-due .mg-table td button {max-width:100%}
+}
+@media print {
+  :root,html[data-theme=dark] {
+    --bg:white;--paper:white;--ink:black;--text:#222;--muted:#404040;--green:#165749;
+    --line:#c9cfcd;--edge:#c9cfcd;color-scheme:light;
+  }
+  .mg-tabs,.mg-noprint,#toast,#sidebar,.mg-split button,button {display:none!important}
+  .mg-generating #mg-narrative {display:none}
+  .mg-cards {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mg-cards .kpi {padding:10px}
+  .mg-cards .num {font-size:20px}
+  .mg-split {grid-template-columns:1fr}
+  .mg-split td,.mg-split th {padding:6px 8px;font-size:11px}
+  .mg-grade i {print-color-adjust:exact}
+  .mg-split article,.mg-split section {break-inside:avoid}
+}
 </style>
 </head>
 <body>
 <a class="skip" href="#content">본문으로 이동</a>
 <div id="layout">
   <aside id="sidebar">
-    <div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#087961"/><path d="m9 24 11 6 11-6M9 19l11 6 11-6" stroke="#88e2bf" fill="none" stroke-width="2.5" stroke-linejoin="round"/><path d="m7.5 14.5 12.5-7 12.5 7-12.5 7Z" fill="white"/></svg><div>Passive Scan <span>with AI</span><small>보고서 센터 <b>3.0</b></small></div></div>
+    <div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#087961"/><path d="m9 24 11 6 11-6M9 19l11 6 11-6" stroke="#88e2bf" fill="none" stroke-width="2.5" stroke-linejoin="round"/><path d="m7.5 14.5 12.5-7 12.5 7-12.5 7Z" fill="white"/></svg><div>Passive Scan <span>with AI</span><small>보고서 센터 <b>3.1</b></small></div></div>
     <nav id="nav" aria-label="주 메뉴"></nav><div id="foot"></div>
   </aside>
   <div class="workspace">
@@ -867,6 +999,7 @@ const session = document.querySelector('meta[name=session]').content;
 const {labels,keys,number,format,change} = Insights;
 const esc = v => String(v??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths = {
+ manage:'M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-6',
  home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  chart:'M3 3v18h18M7 13l4-5 4 4 6-7M16 5h5v5',
  box:'M4 9h16v12H4zM2 4h20v5H2zM9 13h6',
@@ -890,7 +1023,7 @@ const ib=(a,t,s,v='',extra='')=>button(a,t,s,'icon '+extra,v);
 const option=(v,t,k)=>`<option value="${esc(v)}" ${String(v)===String(k)?'selected':''}>${esc(t)}</option>`;
 const stages={basic:'기본판',final:'최종판',recovered:'복구본',unknown:'판본 미상'};
 const states={unread:'읽기 전',reading:'검토 중',done:'검토 완료'};
-const pages={home:'종합 현황',chart:'변경 이력',box:'보관함',chat:'집계 도우미',settings:'설정'};
+const pages={home:'종합 현황',chart:'변경 이력',manage:'보안 관리',box:'보관함',chat:'집계 도우미',settings:'설정'};
 const fmt = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const date = r=>fmt.format(new Date(r.date)).replace(/\.\s/g,'.').replace(/\.(\d\d:\d\d)$/,' $1');
 const short = r=>date(r).slice(5,10).replace('.','/');
@@ -953,13 +1086,14 @@ function render(){
   $('nav').querySelector('.active').setAttribute('aria-current','page');
   $('foot').innerHTML=`<a href="${archiveLink}" target="_blank" rel="noopener noreferrer">${icon('ext',16)}<span>기존 보고서 보관함</span></a>${button('fold',prefs.fold?'메뉴 펼치기':'메뉴 접기','fold')}`;
   $('top').innerHTML=`<div class="line"><b class="mobile-title">보고서 센터</b><span class="desk">보고서 센터</span><span class="desk slash">/</span><strong class="desk">${pages[route]}</strong>${example?button('exit','예시 종료','close','sample'):'<span class="chip local"><i></i>로컬</span>'}</div><div class="line">${ib('theme',prefs.dark?'밝은 화면':'어두운 화면',prefs.dark?'sun':'moon')}${button('import',loading?'읽는 중':'가져오기','plus','primary')}</div>`;
-  const context=curr && !['box','settings'].includes(route);
+  const context=curr && !['box','settings','manage'].includes(route);
   const h=`<div class="heading"><div><h1>${pages[route]}</h1>${context?`<div class="line meta">${source(curr)}${example?'<b class="demo">예시 데이터</b>':''}</div>`:''}</div>
-    ${context?`<div class="line pick">${picker('current',live,curr,'현재 보고서')}${example?'':ib('edit','메모 및 분류','edit',selected)}</div>`:''}</div>`;
+    ${context?`<div class="line pick">${picker('current',live,curr,'현재 보고서')}${example?'':ib('edit','메모 및 분류','edit',selected)}${!example&&route==='home'?Governance.act('link','조치 연결','','small','plus'):''}</div>`:''}</div>`;
   const issue=storageError?`<p class="warning">${esc(storageError)}</p>`:'';
   const note=context && curr.warnings.length?`<p class="warning">${curr.warnings.map(esc).join(' ')}</p>`:'';
   let body;
-  if(route==='settings')body=settings();
+  if(route==='manage')body=Management.view();
+  else if(route==='settings')body=settings();
   else if(route==='box' && records.length)body=archive();
   else if(!curr)body=empty();
   else if(route==='home')body=home();
@@ -972,8 +1106,8 @@ function render(){
 function empty(){
   if(records.length)return `<section class="panel welcome"><h2>모든 보고서가 휴지통에 있습니다</h2>${button('bin','휴지통 열기','box','primary')}</section>`;
   return `<section class="panel welcome"><div class="mark">${icon('layers',32)}</div><h2>보고서의 변화를 한눈에 확인하세요</h2>
-  <p>저장된 HTML 보고서나 집계 백업 파일을 이곳에 놓으세요.<br>원본은 그대로 두고 요약 수치만 이 브라우저에 보관합니다.</p>
-  <div class="line center">${button('import','파일 선택','plus','primary')}${button('demo','예시 둘러보기','chart')}</div></section>
+  <p>HTML 보고서, 구성품 명세 또는 백업 파일을 이곳에 놓으세요.<br>보고서 요약과 직접 등록한 기록을 이 브라우저에 보관합니다.</p>
+  <div class="line center">${button('import','파일 선택','plus','primary')}${button('nav','보안 관리','manage','','manage')}${button('demo','예시 둘러보기','chart')}</div></section>
   <div class="empty-grid">${[['file','보고서 열기','요약이 포함된 형식 2 HTML을 지원합니다. 여러 파일을 함께 선택할 수 있습니다.'],['chart','이력 비교','같은 기준으로 집계된 최종 보고서 두 건을 선택해 변화량을 확인하세요.'],['chat','집계에 질문','건수와 비율은 바로 계산합니다. 로컬 AI 요약은 설정에서 선택할 수 있습니다.']].map(([i,t,d])=>`<article class="panel">${icon(i,22)}<h3>${t}</h3><p>${d}</p></article>`).join('')}</div>
   <a class="old" href="${archiveLink}" target="_blank" rel="noopener noreferrer">기존 보고서 보관함 열기 ${icon('ext',15)}</a>`;
 }
@@ -1078,7 +1212,7 @@ function paintRows(){
   page=Math.max(0,Math.min(page,count-1));
   const data=shown.slice(page*size,page*size+size);
   const checkAll=data.length&&data.every(r=>checked.has(r.id));
-  const text=checked.size?checked.size+'건 백업':'전체 백업';
+  const text=checked.size?checked.size+'건 백업':'보고서 전체 백업';
   $('rows').innerHTML=`<div class="row wrap bar"><b>${number(shown.length)}건</b><div class="line">
     ${checked.size?button('uncheck','선택 해제','','small'):''}${button('csv','검색 결과 CSV','download','small')}${example?'':button('backup',text,'box','small')}</div></div>
     <div class="scroll"><table><thead><tr>${example?'':`<th><input type="checkbox" id="all" aria-label="현재 페이지 선택" ${checkAll?'checked':''}></th>`}
@@ -1125,15 +1259,23 @@ async function importFiles(files){
   if(loading||!files.length)return;
   loading=true;
   document.querySelectorAll('[data-do=import]').forEach(el=>el.disabled=true);
-  const errors=[];
+  const errors=[],management=[];
   let added=0, processed=0,first='';
   try{
     for(const [i,file] of files.entries()){
       toast(`불러오는 중 · ${i+1} / ${files.length}`,60000);
       try{
         if(/\.json$/i.test(file.name)){
-          if(file.size>128*1024*1024)throw Error('백업 파일은 128MB 이하만 지원합니다.');
-          added+=await Shelf.restore(await file.text());
+          if(file.size>128*1024*1024)throw Error('JSON 파일은 128MiB까지 불러올 수 있습니다.');
+          const raw=await file.text();
+          let data;
+          try { data=JSON.parse(raw); }
+          catch { throw Error('JSON을 읽을 수 없습니다. 파일 형식과 저장 상태를 확인하세요.'); }
+          if (data?.format!=='report-center-3') {
+            management.push(await Management.importData(data,file.name));
+            continue;
+          }
+          added+=await Shelf.restore(raw);
         }else{
           const rows=await readHeader(file);
           added+=await Shelf.add(rows);
@@ -1148,7 +1290,17 @@ async function importFiles(files){
       selected=first;
       await load();loading=false;navigate(curr?'home':'box');
     }
-    const done=`파일 ${processed}개 처리 · 새 요약 ${added}건 저장`;
+    loading=false;
+    if (management.length) {
+      if (example) {
+        example=false;
+        await load();
+      }
+      await Management.finishImports(management.at(-1).tab);
+    }
+    const results=management.map(item=>item.message);
+    if(processed) results.unshift(`보고서 파일 ${processed}개 처리 · 새 요약 ${added}건 저장`);
+    const done=results.join(' · ') || '가져온 자료가 없습니다.';
     toast(done+(processed&&!added?' · 기존 항목은 유지했습니다.':''));
     if(errors.length)alertBox('가져오기 결과',done+'\n\n'+errors.join('\n'));
   }finally{
@@ -1216,37 +1368,14 @@ async function narrate(style){
   if(cache.has(key)){
     stats.hits++;addMessage({ai:true,question,text:cache.get(key),footer:footer+' · 저장된 답변'});return;
   }
-  const controller=new AbortController(), id=crypto.randomUUID();
   const stamp=()=>new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
   const msg={ai:true,question,text:'',footer:'로컬 AI · 생성 중 · 아직 검증되지 않은 초안입니다.'};
-  job={id,controller};
   addMessage(msg);
-  const start=performance.now(), clock=setInterval(()=>{
-    if($('elapsed'))$('elapsed').textContent=`요약 중 · ${Math.floor((performance.now()-start)/1000)}초`;
-  },500);
-  const deadline=setTimeout(stop,185000);
-  let usage=null, done=false;
   try{
-    stats.calls++;
-    const response=await api('explain',{total,unique,duplicates,recorded,style,job:id},controller.signal);
-    const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
-    let rest='';
-    for(;;){
-      const chunk=await reader.read();
-      if(chunk.done)break;
-      const lines=(rest+chunk.value).split('\n');rest=lines.pop();
-      for(const line of lines){
-        const part=JSON.parse(line);
-        if(part.error)throw Error(part.error);
-        if(part.cancelled)throw new DOMException('취소','AbortError');
-        if(part.text)msg.text+=part.text;
-        if(part.inputTokens!=null)usage=part;
-        done=done||part.done;
-      }
+    msg.text=await modelText({total,unique,duplicates,recorded,style}, text=>{
+      msg.text=text;
       if(selected===r.id)paintMessages();
-    }
-    if(!done||!msg.text.trim())throw Error('요약이 완료되지 않았습니다.');
-    stats.ms.push(performance.now()-start);if(usage)stats.usage.push(usage);
+    });
     if(!Insights.matchesCounts(msg.text,r)){
       msg.text='원본에서 확인할 수 없는 숫자가 있어 요약을 표시하지 않았습니다. 집계 근거를 확인하세요.';
       msg.footer='로컬 AI · 수치 확인 필요';
@@ -1258,9 +1387,1580 @@ async function narrate(style){
     msg.text=err.name==='AbortError'?'요약을 취소했습니다.':err.message+' · 연결 상태를 확인하고 다시 시도하세요.';
     msg.footer='로컬 AI · 미완료';
   }finally{
-    clearInterval(clock);clearTimeout(deadline);job=null;paintMessages();
+    paintMessages();
   }
 }
+
+// Both summaries share cancellation, token counts and the existing local endpoint.
+async function modelText(facts, onText) {
+  if (job) throw Error('진행 중인 요약을 마친 후 다시 요청하세요.');
+  const controller = new AbortController();
+  const id = crypto.randomUUID();
+  job = {id, controller};
+  document.body.classList.add('mg-generating');
+  paintMessages();
+  const start = performance.now();
+  const clock = setInterval(() => {
+    const label = $('elapsed');
+    if (label) label.textContent = `요약 중 · ${Math.floor((performance.now()-start)/1000)}초`;
+  }, 500);
+  const deadline = setTimeout(stop, 185000);
+  let text = '', usage = null, done = false;
+  try {
+    stats.calls++;
+    const response = await api('explain', {...facts,job:id}, controller.signal);
+    const stream = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    for (;;) {
+      const chunk = await stream.read();
+      if (chunk.done) break;
+      const lines = (buffer + chunk.value).split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        const part = JSON.parse(line);
+        if (part.error) throw Error(part.error);
+        if (part.cancelled) throw new DOMException('취소', 'AbortError');
+        if (part.text) text += part.text;
+        if (part.inputTokens != null) usage = part;
+        if (part.done) done = true;
+      }
+      if (text) onText(text);
+    }
+    if (!done || !text.trim()) throw Error('요약이 완료되지 않았습니다.');
+    stats.ms.push(performance.now()-start);
+    if (usage) stats.usage.push(usage);
+    return text;
+  } finally {
+    clearInterval(clock);
+    clearTimeout(deadline);
+    job = null;
+    document.body.classList.remove('mg-generating');
+    paintMessages();
+  }
+}
+</script>
+<script>// Local, manual records. No storage or external data sources.
+(() => {
+  'use strict';
+
+  const DAY = 86400000;
+  const statuses = {ticket: ['open', 'working', 'verify', 'closed'], control: ['pending', 'pass', 'fail', 'na']};
+  const fields = {
+    title: ['제목', 160], ref: ['참조 번호', 120], owner: ['담당자', 80],
+    evidence: ['근거', 2000, true], note: ['메모', 5000, true], reportId: ['보고서 식별자', 64]
+  };
+  const strings = {
+    ticket: {...fields, patch: ['조치 내용', 2000, true]},
+    control: {...fields, framework: ['기준', 100]}
+  };
+  const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+  const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  function check(ok, message) {
+    if (!ok) throw Error(message);
+  }
+  function stamp(date) {
+    check(date instanceof Date && Number.isFinite(date.valueOf()), '변경 시각을 확인해 주세요.');
+    return date.toISOString();
+  }
+  function today(now = new Date()) {
+    return stamp(new Date(now.getTime() + 9 * 3600000)).slice(0, 10);
+  }
+  function dateField(value, label) {
+    if (value === '') return '';
+    check(typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) &&
+      !value.startsWith('0000') && Number.isFinite(Date.parse(value)) &&
+      new Date(value).toISOString().slice(0, 10) === value, label + ' 날짜를 확인해 주세요.');
+    return value;
+  }
+  function readText(value, [label, max, multiline]) {
+    check(typeof value === 'string' && value.length <= max &&
+      !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value) && (multiline || !/[\r\n\t]/.test(value)),
+      label + ' 입력값을 확인해 주세요. 최대 ' + max + '자입니다.');
+    return value.trim();
+  }
+
+  // Accept partial edits, but restore each backup snapshot from its own fields.
+  function clean(kind, input, day, previous = null) {
+    check(object(input), '입력 형식이 잘못되었습니다.');
+    const get = (key, initial = '') => own(input, key) ? input[key] : previous ? previous[key] : initial;
+    const row = {};
+    for (const [key, rules] of Object.entries(strings[kind])) row[key] = readText(get(key), rules);
+    check(row.title, '제목을 입력해 주세요.');
+    check(!row.reportId || /^[0-9a-f]{64}$/i.test(row.reportId), '보고서 식별자를 확인해 주세요.');
+    row.reportId = row.reportId.toLowerCase();
+    row.status = get('status', statuses[kind][0]);
+    check(statuses[kind].includes(row.status), '허용되지 않은 상태입니다.');
+    if (kind === 'control') {
+      if (row.status === 'pass' || row.status === 'na') check(row.evidence, '충족 또는 해당 없음 판정에는 근거가 필요합니다.');
+      return row;
+    }
+    row.score = get('score', null);
+    check(row.score === null || (typeof row.score === 'number' && row.score >= 0 &&
+      row.score <= 10 && Number.isInteger(row.score * 10)), '점수는 0~10 범위에서 소수점 첫째 자리까지 입력해 주세요.');
+    row.opened = dateField(get('opened'), '등록일');
+    row.due = dateField(get('due'), '기한');
+    row.closedOn = dateField(get('closedOn'), '완료일');
+    check(row.opened && row.opened <= day, '등록일은 오늘 또는 이전 날짜여야 합니다.');
+    check(!row.due || row.due >= row.opened, '기한은 등록일보다 빠를 수 없습니다.');
+    if (row.status === 'closed') {
+      check(row.closedOn && row.closedOn >= row.opened && row.closedOn <= day, '완료일은 등록일부터 오늘 사이여야 합니다.');
+      check(row.evidence, '완료하려면 조치 근거를 입력해 주세요.');
+    } else {
+      if (previous?.status === 'closed' && row.closedOn === previous.closedOn) row.closedOn = '';
+      check(!row.closedOn, '완료 상태에서만 완료일을 지정할 수 있습니다.');
+    }
+    return row;
+  }
+
+  // An edit to an existing completion corrects its date, not the number of completions.
+  function cycles(history) {
+    const closed = [], reopened = [];
+    let last = null;
+    for (const row of history) {
+      if (last?.status === 'closed' && row.status !== 'closed') reopened.push(today(new Date(row.at)));
+      if (row.status === 'closed') {
+        if (last?.status === 'closed') closed[closed.length - 1] = row.closedOn;
+        else closed.push(row.closedOn);
+      }
+      last = row;
+    }
+    return {closed, reopened};
+  }
+  function append(history, row, at) {
+    const prior = history.at(-1);
+    const changed = Object.keys(row).filter(key => !prior || prior[key] !== row[key]);
+    if (!changed.length) return false;
+    check(!prior || prior.at <= at, '변경 시각이 이전 기록보다 빠릅니다.');
+    history.push({at, changed, ...row});
+    return true;
+  }
+  function finish(kind, id, row, history) {
+    if (kind === 'ticket') {
+      const {closed, reopened} = cycles(history);
+      check(closed.every((day, i) => day >= row.opened && (!i || day >= reopened[i - 1])),
+        '등록일, 재개일과 완료일의 순서를 확인해 주세요.');
+    }
+    return {id, ...row, updatedAt: history.at(-1).at, history};
+  }
+  function restore(kind, data) {
+    check(object(data) && typeof data.id === 'string' &&
+      /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(data.id),
+      '관리 기록 식별자가 올바르지 않습니다.');
+    check(Array.isArray(data.history) && data.history.length, '변경 이력이 없습니다.');
+    const history = [];
+    for (const event of data.history) {
+      check(object(event) && typeof event.at === 'string' && stamp(new Date(event.at)) === event.at,
+        '변경 이력의 시각이 올바르지 않습니다.');
+      const snapshot = clean(kind, event, today(new Date(event.at)));
+      check(Object.keys(snapshot).every(key => own(event, key)), '변경 이력에 누락된 필드가 있습니다.');
+      check(append(history, snapshot, event.at), '중복된 변경 이력이 있습니다.');
+    }
+    const last = history.at(-1);
+    const current = clean(kind, data, today(new Date(last.at)));
+    check(data.updatedAt === last.at && Object.keys(current).every(key => own(data, key) && current[key] === last[key]),
+      '현재 값과 최종 이력이 일치하지 않습니다.');
+    return finish(kind, data.id, current, history);
+  }
+  function build(kind, input, previous, now) {
+    const at = stamp(now);
+    const prior = previous === null ? null : restore(kind, previous);
+    const row = clean(kind, input, today(now), prior);
+    const history = prior?.history || [];
+    append(history, row, at);
+    return finish(kind, prior?.id || globalThis.crypto.randomUUID(), row, history);
+  }
+
+  function band(score) {
+    if (score == null) return 'unscored';
+    if (score >= 9) return 'critical';
+    if (score >= 7) return 'high';
+    if (score >= 4) return 'medium';
+    return score > 0 ? 'low' : 'none';
+  }
+  const pct = (count, base) => base ? 100 * (count / base) : null;
+  // Count a re-opened item in the outstanding balance until its next completion.
+  function monthlyTrend(months) {
+    let received = 0, completed = 0;
+    return months.map(month => {
+      received += month.opened;
+      completed += month.closed - month.reopened;
+      return {...month, outstanding:received - completed, rate:pct(completed, received)};
+    });
+  }
+  function summary(tickets, controls, day = today()) {
+    check(Array.isArray(tickets) && Array.isArray(controls), '집계할 목록을 확인해 주세요.');
+    check(dateField(day, '집계일'), '집계일을 입력해 주세요.');
+    const bands = {critical: 0, high: 0, medium: 0, low: 0, none: 0, unscored: 0};
+    const calendar = new Map();
+    function count(day, key) {
+      const month = day.slice(0, 7);
+      if (!calendar.has(month)) calendar.set(month, {month, opened: 0, closed: 0, reopened: 0});
+      calendar.get(month)[key]++;
+    }
+    const total = tickets.length;
+    let closed = 0, overdue = 0, unassigned = 0, awaiting = 0, reopened = 0, highOpen = 0;
+    let elapsed = 0, everClosed = 0;
+    for (const row of tickets) {
+      bands[band(row.score)]++;
+      count(row.opened, 'opened');
+      const events = cycles(row.history || [row]);
+      if (events.closed.length) everClosed++;
+      if (events.reopened.length) reopened++;
+      for (const date of events.closed) count(date, 'closed');
+      for (const date of events.reopened) count(date, 'reopened');
+      if (row.status === 'closed') {
+        closed++;
+        elapsed += (Date.parse(row.closedOn) - Date.parse(row.opened)) / DAY;
+      } else {
+        if (row.due && row.due < day) overdue++;
+        if (!row.owner) unassigned++;
+        if (row.status === 'verify') awaiting++;
+        if (row.score >= 7) highOpen++;
+      }
+    }
+    const passed = controls.filter(row => row.status === 'pass').length;
+    const assessed = passed + controls.filter(row => row.status === 'fail').length;
+    return {
+      total, closed, overdue, unassigned, awaiting, reopened, highOpen, assessed, passed,
+      averageDays: closed ? elapsed / closed : null, closureRate: pct(closed, total),
+      reopenRate: pct(reopened, everClosed), bands,
+      months: [...calendar.values()].sort((a, b) => a.month.localeCompare(b.month))
+    };
+  }
+  globalThis.Ledger = Object.freeze({
+    today, summary, monthlyTrend,
+    ticket: (input, previous = null, now = new Date()) => build('ticket', input, previous, now),
+    control: (input, previous = null, now = new Date()) => build('control', input, previous, now),
+    restoreTicket: record => restore('ticket', record),
+    restoreControl: record => restore('control', record)
+  });
+})();
+</script>
+<script>// Purely local declarations. Nothing here resolves packages or follows references.
+(() => {
+  'use strict';
+
+  const LIMIT = 10000;
+  const fields = {name: 256, version: 128, supplier: 256, license: 256, ref: 512};
+  const labels = {name: '이름', version: '버전', supplier: '공급자', license: '라이선스', ref: '참조'};
+  const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+  const byDeclaration = (a, b) => compare(a.name, b.name) || compare(a.version, b.version) ||
+    compare(a.supplier, b.supplier) || compare(a.license, b.license);
+  const identity = x => JSON.stringify([x.name, x.version, x.supplier, x.license]);
+
+  function checkCount(length) {
+    if (length > LIMIT) throw Error('구성 요소는 한 문서에 10,000개까지 불러올 수 있습니다.');
+  }
+
+  function text(value) {
+    if (typeof value !== 'string') return '';
+    const s = value.trim().normalize('NFC');
+    if (s === 'NOASSERTION' || /\/\/|\b(?:file|mailto|data):|(?:^|[<(\s])[^@\s:/]+@[^@\s:/]+\.[a-z]{2,}/i.test(s)) return '';
+    return s.replace(/\s+/g, ' ');
+  }
+
+  function field(key, value) {
+    const s = text(value);
+    if ((key === 'supplier' || key === 'ref') && /^(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?$/.test(s)) return '';
+    if (key === 'name' && !s) throw Error('이름이 없는 구성 요소가 있습니다. 문서를 확인해 주세요.');
+    if (s.length > fields[key]) throw Error(labels[key] + ' 항목은 ' + fields[key] + '자 이하여야 합니다.');
+    return s;
+  }
+
+  // Multiple installation paths and changing document IDs do not change a declaration.
+  function canonical(rows) {
+    if (!Array.isArray(rows)) throw Error('구성 요소 목록이 배열 형식이어야 합니다.');
+    checkCount(rows.length);
+    const result = new Map();
+    for (const row of rows) {
+      if (!object(row)) throw Error('구성 요소 항목이 올바른 형식이 아닙니다.');
+      const item = {};
+      for (const key of Object.keys(fields)) item[key] = field(key, row[key]);
+      const key = identity(item), old = result.get(key);
+      if (!old || (item.ref && (!old.ref || item.ref < old.ref))) result.set(key, item);
+    }
+    return [...result.values()].sort(byDeclaration);
+  }
+
+  // A list of identifiers is displayed as a list. Only a declared expression
+  // carries a logical operator such as AND or OR.
+  function licenses(values) {
+    const names = new Set();
+    let length = 0;
+    for (const value of values) {
+      const license = value?.license ?? value;
+      const name = field('license', text(value?.expression) || text(license?.id) ||
+        text(license?.name) || text(license?.type) || text(license));
+      if (!name || names.has(name)) continue;
+      length += name.length + (names.size ? 3 : 0);
+      if (length > fields.license) throw Error('라이선스 항목은 256자 이하여야 합니다.');
+      names.add(name);
+    }
+    return [...names].sort().join(' / ');
+  }
+
+  function cycloneDX(components) {
+    if (!Array.isArray(components)) throw Error('CycloneDX의 components 목록을 확인해 주세요.');
+    checkCount(components.length);
+    const work = components.slice(), rows = [];
+    for (let i = 0; i < work.length; i++) {
+      const c = work[i];
+      if (!object(c)) throw Error('CycloneDX 구성 요소 형식을 확인해 주세요.');
+      const name = field('name', c.name), group = text(c.group);
+      const purl = value => typeof value === 'string' && value.startsWith('pkg:')
+        ? value.split(/[?#]/, 1)[0] : '';
+      rows.push({
+        name: group && !name.startsWith(group + '/') ? group + '/' + name : name,
+        version: c.version,
+        supplier: text(c.supplier?.name) || text(c.supplier),
+        license: licenses(Array.isArray(c.licenses) ? c.licenses : []),
+        ref: purl(c['bom-ref']) || text(c['bom-ref']) || purl(c.purl)
+      });
+      if (c.components != null) {
+        if (!Array.isArray(c.components)) throw Error('중첩된 구성 요소 목록을 확인해 주세요.');
+        checkCount(work.length + c.components.length);
+        work.push(...c.components);
+      }
+    }
+    return rows;
+  }
+
+  function spdx(packages) {
+    if (!Array.isArray(packages)) throw Error('SPDX의 packages 목록을 확인해 주세요.');
+    checkCount(packages.length);
+    return packages.map(p => ({
+      name: p?.name,
+      version: p?.versionInfo,
+      supplier: p?.supplier,
+      license: text(p?.licenseDeclared) || text(p?.licenseConcluded),
+      ref: p?.SPDXID
+    }));
+  }
+
+  function npm(packages) {
+    if (!object(packages)) throw Error('package-lock의 packages 항목을 확인해 주세요.');
+    const rows = [];
+    for (const path of Object.keys(packages)) {
+      if (path === '') continue; // Root project, not a dependency.
+      const p = packages[path];
+      if (!object(p)) throw Error('package-lock 구성 요소 형식을 확인해 주세요.');
+      if (p.link === true) continue; // The workspace declaration is listed separately.
+      checkCount(rows.length + 1);
+      const marker = '/node_modules/', key = '/' + path;
+      const index = key.lastIndexOf(marker);
+      const inferred = index < 0 ? '' : key.slice(index + marker.length);
+      const license = p.license ?? p.licenses;
+      rows.push({
+        name: text(p.name) || inferred,
+        version: p.version,
+        license: licenses(Array.isArray(license) ? license : [license])
+      });
+    }
+    return rows;
+  }
+
+  function read(data) {
+    if (!object(data)) throw Error('JSON 객체로 저장한 구성 요소 명세서를 선택해 주세요.');
+    if (data.bomFormat === 'CycloneDX')
+      return {format: 'CycloneDX', items: canonical(cycloneDX(data.components))};
+    if (typeof data.spdxVersion === 'string' && /^SPDX-2\.\d{1,2}$/.test(data.spdxVersion))
+      return {format: data.spdxVersion.replace('-', ' '), items: canonical(spdx(data.packages))};
+    if ([2, 3].includes(data.lockfileVersion))
+      return {format: 'npm package-lock v' + data.lockfileVersion, items: canonical(npm(data.packages))};
+    throw Error('CycloneDX JSON, SPDX 2.x JSON 또는 npm package-lock v2·v3 문서를 선택해 주세요.');
+  }
+
+  function diff(previousItems, currentItems) {
+    let removed = canonical(previousItems), added = canonical(currentItems);
+    const changed = [];
+    let same = 0;
+
+    // First cancel exact matches. Pair remaining versions without collapsing
+    // multiple declarations of a single package to one Map entry.
+    function match(key, exact = false) {
+      const buckets = new Map(), used = new Set();
+      for (let i = added.length - 1; i >= 0; i--) {
+        const k = key(added[i]);
+        if (!buckets.has(k)) buckets.set(k, []);
+        buckets.get(k).push(added[i]);
+      }
+      removed = removed.filter(before => {
+        const after = buckets.get(key(before))?.pop();
+        if (!after) return true;
+        used.add(after);
+        if (exact) same++;
+        else changed.push({before, after});
+        return false;
+      });
+      added = added.filter(item => !used.has(item));
+    }
+    match(identity, true);
+    match(x => JSON.stringify([x.name, x.version]));
+    match(x => JSON.stringify([x.name, x.supplier, x.license]));
+    match(x => x.name);
+    changed.sort((a, b) => byDeclaration(a.before, b.before));
+    return {added, removed, changed, same};
+  }
+
+  globalThis.Inventory = Object.freeze({read, diff});
+})();
+</script>
+<script>// Management records use their own database so older report readers can still open Shelf v1.
+(() => {
+  'use strict';
+  const database = 'report-center-management';
+  const format = 'report-center-ledger-1';
+  const table = 'entries';
+  const conflict = '다른 창에서 이 항목을 변경했습니다. 새로고침한 후 다시 열어 주세요.';
+  const duplicate = '같은 관리 번호 또는 같은 항목이 이미 있습니다. 기존 항목을 열어 수정하세요.';
+  const normalize = value => value.normalize('NFC').trim().toLowerCase();
+
+  function uniqueKey(kind, data) {
+    if (kind === 'ticket') {
+      return JSON.stringify(data.ref ? ['ref', normalize(data.ref)] :
+        ['title', data.reportId, normalize(data.title), data.opened]);
+    }
+    if (kind === 'control') {
+      return JSON.stringify([kind, normalize(data.framework), normalize(data.ref || data.title), data.reportId]);
+    }
+    return kind + ':' + data.id;
+  }
+
+  function entry(kind, data, archived = false) {
+    const row = {kind, key: kind + ':' + data.id, data, archived, revision: crypto.randomUUID()};
+    if (!archived) row.uniqueKey = uniqueKey(kind, data);
+    return row;
+  }
+
+  function open() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(database, 1);
+      request.onupgradeneeded = () => {
+        const store = request.result.createObjectStore(table, {keyPath: 'key'});
+        store.createIndex('uniqueKey', 'uniqueKey', {unique: true});
+      };
+      request.onerror = () => reject(Error('조치 기록 저장소를 열 수 없습니다.'));
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => db.close();
+        resolve(db);
+      };
+    });
+  }
+
+  async function transaction(mode, run) {
+    const db = await open();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(table, mode);
+        let output, failure;
+        tx.oncomplete = () => resolve(output);
+        tx.onabort = () => {
+          const message = tx.error?.name === 'ConstraintError' ? duplicate : '저장을 완료할 수 없습니다. 브라우저 저장 공간을 확인하세요.';
+          reject(failure || Error(message));
+        };
+        run(tx.objectStore(table), result => {output = result;}, message => {
+          failure = Error(message);
+          tx.abort();
+        });
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  function load() {
+    return transaction('readonly', (store, finish) => {
+      const request = store.getAll();
+      request.onsuccess = () => finish(request.result);
+    });
+  }
+
+  function put(kind, data, prior = null, archived = false) {
+    const row = entry(kind, data, archived);
+    return transaction('readwrite', (store, finish, abort) => {
+      const request = store.get(row.key);
+      request.onsuccess = () => {
+        const saved = request.result;
+        if (prior && (row.key !== prior.key || saved?.revision !== prior.revision)) return abort(conflict);
+        if (!prior && saved) return abort('이미 등록된 자료입니다. 보관 처리한 항목도 확인해 주세요.');
+        store.put(row);
+        finish(row);
+      };
+    });
+  }
+
+  async function hash(items) {
+    const bytes = new TextEncoder().encode(JSON.stringify(items));
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');
+  }
+
+  function field(value, max) {
+    if (typeof value !== 'string' || value.length > max || /[\x00-\x1f]/.test(value)) {
+      throw Error('구성품 정보의 길이나 형식을 확인하세요.');
+    }
+    return value;
+  }
+
+  async function inventory(name, collection, importedAt = new Date().toISOString()) {
+    if (!Array.isArray(collection.items) || collection.items.length > 10000 ||
+        new Date(importedAt).toISOString() !== importedAt) throw Error('구성품 명세 형식을 확인하세요.');
+    const items = collection.items.map(item => ({
+      name: field(item.name, 256), version: field(item.version, 128),
+      supplier: field(item.supplier, 256), license: field(item.license, 256), ref: field(item.ref, 512)
+    }));
+    if (items.some(item => !item.name.trim())) throw Error('구성품 이름이 없습니다.');
+    const id = await hash(items);
+    return {id, name: field(name, 256), format: field(collection.format, 60), importedAt, items};
+  }
+
+  async function restoreEntry({kind, data, archived}) {
+    if (typeof archived !== 'boolean') throw Error('보관 상태가 잘못되었습니다.');
+    let clean;
+    switch (kind) {
+      case 'ticket': clean = Ledger.restoreTicket(data); break;
+      case 'control': clean = Ledger.restoreControl(data); break;
+      case 'assets':
+        if (archived || data.id !== 'registers') throw Error('자산 대장 식별자를 확인하세요.');
+        clean = {id:'registers', ...Registers.validate({registry:data.registry, release:data.release})};
+        break;
+      case 'inventory':
+        clean = await inventory(data.name, data, data.importedAt);
+        if (clean.id !== data.id) throw Error('구성품 명세의 저장 내용이 달라졌습니다.');
+        break;
+      default: throw Error('지원하지 않는 관리 항목입니다.');
+    }
+    return entry(kind, clean, archived);
+  }
+
+  async function backup() {
+    const rows = (await load()).map(({kind, data, archived}) => ({kind, data, archived}));
+    return JSON.stringify({format, rows, checksum:await hash(rows)});
+  }
+
+  // Validate the entire backup before writing. A retry never overwrites newer work.
+  async function restore(payload) {
+    if (payload?.format !== format || !Array.isArray(payload.rows) ||
+        await hash(payload.rows) !== payload.checksum) throw Error('관리 백업의 형식 또는 파일 내용이 올바르지 않습니다.');
+    const rows = [];
+    for (const record of payload.rows) rows.push(await restoreEntry(record));
+    return transaction('readwrite', (store, finish) => {
+      const request = store.getAll();
+      request.onsuccess = () => {
+        const existing = new Set(request.result.map(row => row.key));
+        const occupied = new Set(request.result.map(row => row.uniqueKey).filter(Boolean));
+        let inserted = 0;
+        for (const row of rows) {
+          if (existing.has(row.key) || occupied.has(row.uniqueKey)) continue;
+          store.add(row);
+          existing.add(row.key);
+          if (row.uniqueKey) occupied.add(row.uniqueKey);
+          inserted++;
+        }
+        finish({inserted, skipped:rows.length - inserted});
+      };
+    });
+  }
+
+  globalThis.CaseStore = Object.freeze({format, load, put, inventory, backup, restore});
+})();
+</script>
+<script>/* Compare two user-provided office registers by exact internal ID only. */
+(() => {
+  'use strict';
+  const sources = {registry:'사내 대장', release:'배포 대장'};
+  const labels = {
+    total:'전체 ID', matched:'양쪽 등록', missingRegistry:'사내 대장 누락',
+    missingRelease:'배포 대장 누락', unassigned:'담당자 미지정', duplicate:'중복 ID',
+    conflict:'내용 불일치', clean:'일치'
+  };
+  const headers = new Set(['ID\tname','ID\tname\towner','ID\t서비스명','ID\t서비스명\t담당자']);
+  const pageSize = 25;
+
+  function parse(text, key) {
+    const source = sources[key];
+    if (typeof text !== 'string' || text.length > 600000)
+      throw Error(source+'에는 60만 자 이하의 텍스트를 넣어 주세요.');
+    const entries = new Map();
+    let count = 0;
+    for (const [index,line] of text.split(/\r\n?|\n/).entries()) {
+      if (line === '') continue;
+      const fields = line.split(line.includes('\t') ? '\t' : ',');
+      if (index === 0 && headers.has(fields.join('\t'))) continue;
+      const failRow = message => { throw Error(source+' '+(index+1)+'행 · '+message); };
+      if (++count > 2000) failRow('대장마다 자료는 최대 2,000행까지 넣을 수 있습니다.');
+      if (fields.length !== 2 && fields.length !== 3)
+        failRow('ID와 서비스명, 선택 항목인 담당자를 탭이나 쉼표로 구분해 주세요.');
+      const [id,name,owner=''] = fields;
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(id))
+        failRow('ID는 영문, 숫자, 밑줄, 붙임표만 사용해 1~64자로 입력하세요.');
+      if (!name.trim() || name.length > 120 || owner.length > 80)
+        failRow('서비스명은 필수이며 최대 120자, 담당자는 최대 80자입니다.');
+      if (/[\x00-\x1f\x7f]/.test(name+owner)) failRow('표시할 수 없는 문자가 있습니다.');
+      if (!entries.has(id)) entries.set(id,[]);
+      entries.get(id).push({line:index+1,name:name.trim(),owner:owner.trim()});
+    }
+    return entries;
+  }
+
+  function read(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).length !== 2 ||
+        !Object.hasOwn(data,'registry') || !Object.hasOwn(data,'release'))
+      throw Error('사내 대장과 배포 대장 두 항목을 확인하세요.');
+    return [parse(data.registry,'registry'),parse(data.release,'release')];
+  }
+
+  function validate(data) {
+    read(data);
+    return {registry:data.registry,release:data.release};
+  }
+
+  function compare(data) {
+    const [registry,release] = read(data);
+    const ids = new Set([...registry.keys(), ...release.keys()]);
+    const counts = Object.fromEntries(Object.keys(labels).map(key=>[key,0]));
+    Object.assign(counts,{registry:registry.size,release:release.size,total:ids.size});
+    const rows = [];
+    for (const id of ids) {
+      const left=registry.get(id)||[], right=release.get(id)||[], entries=[...left,...right];
+      const issues=[];
+      if (!left.length) issues.push('missingRegistry');
+      if (!right.length) issues.push('missingRelease');
+      if (left.length && right.length) counts.matched++;
+      if (left.some(entry=>!entry.owner)) issues.push('unassigned');
+      if (left.length>1 || right.length>1) issues.push('duplicate');
+      if (new Set(entries.map(entry=>entry.name)).size>1 ||
+          new Set(entries.map(entry=>entry.owner).filter(Boolean)).size>1) issues.push('conflict');
+      if (!issues.length) counts.clean++;
+      for (const issue of issues) counts[issue]++;
+      rows.push({id,registry:left,release:right,issues});
+    }
+    return {rows,counts};
+  }
+
+  function column(entries) {
+    const text = entry => '<div>'+esc(entry.name)+' <small>· '+esc(entry.owner||'담당자 정보 없음')+
+      ' · '+entry.line+'행</small></div>';
+    if (!entries.length) return '—';
+    if (entries.length===1) return text(entries[0]);
+    return '<details><summary>'+entries.length+'행 · '+esc(entries[0].name)+'</summary>'+
+      entries.map(text).join('')+'</details>';
+  }
+
+  function subset(result,kind,query) {
+    const q=query.trim().toLowerCase();
+    return result.rows.filter(row=>{
+      if (kind==='clean' && row.issues.length) return false;
+      if (kind==='matched' && (!row.registry.length||!row.release.length)) return false;
+      if (!['total','clean','matched'].includes(kind) && !row.issues.includes(kind)) return false;
+      return !q || row.id.toLowerCase().includes(q) || [...row.registry,...row.release].some(entry=>
+        entry.name.toLowerCase().includes(q)||entry.owner.toLowerCase().includes(q));
+    });
+  }
+
+  function table(items,page) {
+    if (!items.length) return '<p class="minor" role="status">표시할 항목이 없습니다.</p>';
+    const pages=Math.ceil(items.length/pageSize);
+    const cells=items.slice(page*pageSize,(page+1)*pageSize).map(row=>{
+      const status=row.issues.map(key=>'<span class="chip reading">'+labels[key]+'</span>').join(' ') ||
+        '<span class="chip done">일치</span>';
+      return '<tr><td data-field="ID"><b>'+esc(row.id)+'</b></td><td data-field="사내 대장">'+column(row.registry)+'</td><td data-field="배포 대장">'+
+        column(row.release)+'</td><td data-field="대조 결과"><span class="tags">'+status+'</span></td></tr>';
+    });
+    return '<div class="scroll"><table class="mg-table" aria-label="대장 대조 결과"><thead><tr><th>ID</th>'+
+      '<th>사내 대장</th><th>배포 대장</th><th>대조 결과</th></tr></thead><tbody>'+cells.join('')+
+      '</tbody></table></div><div class="row bar wrap"><span role="status">'+items.length+
+      '개 · '+(page+1)+' / '+pages+'쪽</span><div class="line">'+
+      '<button type="button" data-assets-page="-1" '+(page===0?'disabled':'')+'>이전</button>'+
+      '<button type="button" data-assets-page="1" '+(page+1>=pages?'disabled':'')+'>다음</button></div></div>';
+  }
+
+  let current,page;
+  function view(data, example) {
+    current=compare(data);
+    page=0;
+    const {counts,rows}=current;
+    const fields=Object.entries(sources).map(([key,title])=>{
+      const hint=key==='registry'?'APP-207,정산 관리,운영팀':'APP-207,정산 관리';
+      return '<label class="stack" style="gap:6px"><b>'+title+' · '+counts[key]+'개 ID</b>'+
+        '<textarea rows="6" name="'+key+'" spellcheck="false" placeholder="'+hint+'" '+
+        (example?'readonly':'')+'>\n'+esc(data[key])+'</textarea></label>';
+    });
+    const options=Object.entries(labels).map(([k,title])=>
+      '<option value="'+k+'">'+title+' · '+counts[k]+'</option>');
+    const chips=Object.entries(labels).filter(([k])=>k!=='total'&&k!=='matched').map(([k,title])=>
+      '<span class="chip '+(k==='clean'?'done':counts[k]?'reading':'')+'">'+title+' '+counts[k]+'</span>');
+    return '<form id="assets-form" class="panel" data-example="'+Boolean(example)+'">'+
+      '<h2>두 대장 대조</h2><p class="minor">대장마다 최대 2,000행입니다. ID, 서비스명, 담당자 순서로 '+
+      '엑셀에서 붙여 넣거나 쉼표로 구분하세요. 담당자 열은 생략할 수 있습니다. '+
+      '쉼표가 들어간 이름은 탭으로 구분하세요.</p><div class="two">'+fields.join('')+'</div>'+
+      '<p class="minor">첫 행은 ID,name,owner 또는 ID,서비스명,담당자 형식의 열 제목을 쓸 수 있습니다. '+
+      'ID는 대소문자를 구분하고, 서비스명과 담당자의 양끝 공백만 비교에서 제외합니다.</p>'+
+      '<div id="assets-error" role="alert" style="color:var(--alert)"></div>'+
+      '<div class="row wrap"><span class="minor" id="assets-note">'+
+      (example?'예시 대장은 읽기 전용입니다.':'저장하면 아래 대조 결과도 갱신됩니다.')+'</span>'+
+      (example?'':'<button class="primary" type="submit">저장하고 대조</button>')+'</div></form>'+
+      '<section class="panel"><div class="row wrap"><h2>'+(example?'예시':'저장한')+' 대조 결과</h2>'+
+      '<b>전체 '+counts.total+'개 · 양쪽 등록 '+counts.matched+'개</b></div><div class="line wrap">'+
+      chips.join('')+'</div><p class="minor">건수는 고유 ID 기준이며 사유가 겹칠 수 있습니다. '+
+      '담당자 미지정은 사내 대장 기준입니다. 같은 ID의 서비스명이나 명시된 담당자가 다르면 내용 불일치로 표시합니다.</p>'+
+      '<div class="row wrap bar"><div class="line wrap"><select id="assets-kind" aria-label="대조 결과 필터">'+
+      options.join('')+'</select><input type="search" id="assets-search" aria-label="대장 검색" placeholder="ID, 서비스명, 담당자 검색"></div>'+
+      '<button type="button" id="assets-export" '+(rows.length?'':'disabled')+'>조회 결과 JSON</button></div>'+
+      '<div id="assets-table">'+table(rows,page)+'</div></section>';
+  }
+
+  function refresh(delta=0,exporting=false) {
+    const lookup=id=>document.getElementById('assets-'+id);
+    const items=subset(current,lookup('kind').value,lookup('search').value);
+    if (exporting) return download(JSON.stringify(items,null,2),'Register_Comparison.json','application/json');
+    page=delta ? Math.max(0,Math.min(page+delta,Math.ceil(items.length/pageSize)-1)) : 0;
+    lookup('table').innerHTML=table(items,page);
+    lookup('export').disabled=!items.length;
+  }
+
+  if (typeof document!=='undefined') {
+    document.addEventListener('submit',async event=>{
+      const form=event.target;
+      if (form.id!=='assets-form') return;
+      event.preventDefault();
+      if (form.dataset.example==='true' || form.dataset.busy) return;
+      const note=form.querySelector('#assets-error');
+      note.textContent='';
+      try {
+        const data=validate(Object.fromEntries(new FormData(form)));
+        form.dataset.busy='true';
+        form.querySelector('button').disabled=true;
+        form.querySelectorAll('textarea').forEach(field=>field.readOnly=true);
+        await Management.saveAssets(data);
+        toast('두 대장을 저장했습니다.');
+      } catch(error) {
+        note.textContent=error.message;
+        fail(error);
+      } finally {
+        delete form.dataset.busy;
+        form.querySelector('button').disabled=false;
+        form.querySelectorAll('textarea').forEach(field=>field.readOnly=false);
+      }
+    });
+    document.addEventListener('input',event=>{
+      if (event.target.id==='assets-search') refresh();
+      if (event.target.matches('#assets-form textarea')) {
+        document.getElementById('assets-error').textContent='';
+        document.getElementById('assets-note').textContent='수정 중입니다. 아래에는 저장된 대조 결과가 표시됩니다.';
+      }
+    });
+    document.addEventListener('change',event=>{ if(event.target.id==='assets-kind') refresh(); });
+    document.addEventListener('click',event=>{
+      const button=event.target.closest('[data-assets-page],#assets-export');
+      if (button) refresh(Number(button.dataset.assetsPage||0),button.id==='assets-export');
+    });
+  }
+  globalThis.Registers=Object.freeze({compare,validate,view});
+})();
+</script>
+<script>// Presentation helpers shared by the management screens and printable report.
+(() => {
+  'use strict';
+  const states = {
+    ticket: {open:'접수', working:'조치 중', verify:'검토 대기', closed:'완료'},
+    control: {pending:'미평가', pass:'충족', fail:'미충족', na:'해당 없음'}
+  };
+  const captions = {
+    title:'제목', owner:'담당자', ref:'관리 번호', status:'상태', score:'CVSS',
+    due:'조치 기한', opened:'등록일', closedOn:'완료일', patch:'패치 및 조치 내역',
+    evidence:'근거', note:'메모', reportId:'연결 보고서', framework:'기준'
+  };
+  const grades = {critical:'심각',high:'높음',medium:'중간',low:'낮음',none:'없음',unscored:'미입력'};
+  const pct = value => value == null ? '—' : number(Math.round(value * 10) / 10) + '%';
+  const count = value => number(value) + '건';
+  const day = value => value == null ? '—' : number(Math.round(value * 10) / 10) + '일';
+
+  function act(action, text, value = '', className = '', symbol = '') {
+    return button('mg-' + action, text, symbol, className, value);
+  }
+  function columns(headings, rows, message = '표시할 항목이 없습니다.') {
+    if (!rows.length) return `<p class="mg-empty">${esc(message)}</p>`;
+    return `<div class="scroll"><table class="mg-table">
+      <thead><tr>${headings.map(h => '<th scope="col">' + esc(h) + '</th>').join('')}</tr></thead>
+      <tbody>${rows.map(cells => '<tr>' + cells.map((value,i) => '<td data-field="' + esc(headings[i]) + '">' + value + '</td>').join('') + '</tr>').join('')}</tbody>
+    </table></div>`;
+  }
+  function status(kind, value) {
+    const tone = {closed:'done', pass:'done', verify:'reading', working:'reading', fail:'mg-red'};
+    return `<span class="chip ${tone[value] || ''}">${esc(states[kind][value])}</span>`;
+  }
+  function isOverdue(r, today) {
+    return Boolean(r.status !== 'closed' && r.due && r.due < today);
+  }
+  function indicators(stats) {
+    const cards = [
+      ['미완료',count(stats.total - stats.closed),`전체 ${count(stats.total)} · 완료 ${count(stats.closed)}`],
+      ['기한 초과',count(stats.overdue),'오늘이 기한인 항목은 제외'],
+      ['조치 완료율',pct(stats.closureRate),'평균 소요 ' + day(stats.averageDays)],
+      ['기준 충족률',pct(stats.assessed ? 100 * stats.passed / stats.assessed : null),
+        `평가 ${count(stats.assessed)} 중 ${count(stats.passed)} 충족`]
+    ];
+    return `<div class="cards mg-cards">${cards.map(([name,value,note])=>`
+      <article class="panel kpi"><b>${name}</b><div class="num">${value}</div>
+      <div class="minor">${note}</div></article>`).join('')}</div>`;
+  }
+  function monthly(stats) {
+    const months = Ledger.monthlyTrend(stats.months).reverse();
+    const limit = 12;
+    const lines = months.slice(0,limit).map(m=>[m.month, number(m.opened), number(m.closed), number(m.reopened), number(m.outstanding), pct(m.rate)]);
+    return `<article class="panel mg-months"><div class="row"><h2>월별 조치 이력</h2>
+      ${months.length ? act('monthly','CSV','','small','download') : ''}</div>
+      ${columns(['월','접수','완료','재개','미완료','누적 완료율'],lines,'조치 항목을 등록하면 월별 기록이 표시됩니다.')}
+      <p class="minor">활동이 있었던 최근 12개월입니다. 미완료 건수와 누적 완료율은 해당 월말까지의 재개 건을 반영합니다. 이번 달은 오늘까지 집계합니다.</p>
+    </article>`;
+  }
+  function bands(stats) {
+    const bars = Object.entries(grades).map(([key,text]) => {
+      const n = stats.bands[key];
+      const percent = stats.total ? 100*n/stats.total : 0;
+      return `<div class="mg-grade"><span>${text}</span><div aria-hidden="true"><i class="${key}" style="width:${percent}%"></i></div><b>${count(n)}</b></div>`;
+    });
+    return `<article class="panel"><h2>CVSS 등급별 분포</h2>${bars.join('')}
+      <p class="minor">완료 항목을 포함한 전체 조치 건수입니다. 미입력과 0점을 구분합니다.</p></article>`;
+  }
+  function dashboard(tickets, controls, stats, today, demo) {
+    const queue = tickets.filter(t=>t.status !== 'closed').sort((a,b)=>
+      (a.due || '9999-12-31').localeCompare(b.due || '9999-12-31') || a.opened.localeCompare(b.opened));
+    const shortcuts = [
+      ['overdue','기한 초과',stats.overdue], ['soon','7일 이내 마감',queue.filter(t=>t.due && t.due >= today && Date.parse(t.due)-Date.parse(today)<=7*86400000).length],
+      ['verify','검토 대기',stats.awaiting], ['unassigned','담당자 미지정',stats.unassigned],
+      ['missing','기한 미지정',queue.filter(t=>!t.due).length], ['fail','기준 미충족',stats.assessed-stats.passed]
+    ];
+    const rows = queue.slice(0,6).map(t=>[
+      act('edit',t.title,t.id,'text-btn'), status('ticket',t.status), esc(t.owner||'미지정'),
+      `<span class="${isOverdue(t,today)?'mg-late':''}">${t.due || '미지정'}${isOverdue(t,today)?' · 초과':''}</span>`
+    ]);
+    const starter = !tickets.length && !controls.length ?
+      `<section class="panel mg-get-started"><div><h2>첫 번째 조치 기록을 등록하세요</h2>
+      <p>확인된 항목의 담당자, 패치 내역과 완료 근거를 한곳에 기록합니다.</p></div>
+      ${act('new','조치 등록','ticket','primary','plus')}</section>`:'';
+    const actions = demo || starter ? '' : act('new','조치 등록','ticket','primary','plus');
+    return starter + indicators(stats) + `<div class="mg-split">
+      <article class="panel mg-due"><div class="row wrap"><h2>조치 기한</h2>${actions}</div>
+      ${columns(['제목','상태','담당자','기한'], rows,'미완료 항목이 없습니다.')}
+      ${act('jump','조치 대장 열기','all','link','arrow')}</article>
+      <article class="panel"><h2>확인할 업무</h2>
+      ${shortcuts.map(([key,name,n])=>`<button class="mg-filter" data-do="mg-jump" data-v="${key}">
+        <span>${name}</span><strong>${count(n)} ${icon('arrow',14)}</strong></button>`).join('')}</article>
+      ${monthly(stats)}${bands(stats)}
+    </div>`;
+  }
+
+  function facts(stats) {
+    const result = {style:'management'};
+    for (const k of ['total','closed','overdue','unassigned','awaiting','reopened','highOpen','assessed','passed']) result[k]=stats[k];
+    return result;
+  }
+  function memo(stats, today) {
+    const lines=[`보안 조치 현황 · ${today} KST`,
+      stats.total ? `전체 ${count(stats.total)} 중 ${count(stats.closed)}을 완료했습니다. 남은 항목은 ${count(stats.total - stats.closed)}이며 이 중 ${count(stats.overdue)}이 기한을 넘겼습니다.` : '등록된 조치 항목이 없습니다.'];
+    if (stats.closed) lines.push(`등록부터 최종 완료까지 평균 ${day(stats.averageDays)}이 걸렸습니다.`);
+    if (stats.reopened) lines.push(`완료 후 다시 연 항목은 ${count(stats.reopened)}으로, 한 번이라도 완료한 항목의 ${pct(stats.reopenRate)}입니다.`);
+    if (stats.assessed) lines.push(`평가한 기준 ${count(stats.assessed)} 중 ${count(stats.passed)}을 충족했습니다.`);
+    const tasks=[];
+    if (stats.overdue) tasks.push('기한을 초과한 항목의 변경 사유와 새 완료 예정일을 기록하세요.');
+    if (stats.unassigned) tasks.push(`담당자가 없는 ${count(stats.unassigned)}에 담당자를 배정하세요.`);
+    if (stats.awaiting) tasks.push(`검토 대기 ${count(stats.awaiting)}의 완료 근거를 확인하세요.`);
+    if (stats.assessed>stats.passed) tasks.push('미충족 기준에 개선 계획과 책임자를 기록하세요.');
+    return lines.join('\n')+(tasks.length?'\n\n후속 업무\n'+tasks.map(s=>'• '+s).join('\n'):'');
+  }
+  function brief(stats, today, ai, demo) {
+    const summaries = [
+      ['완료 후 재개',count(stats.reopened)], ['재개율',pct(stats.reopenRate)],
+      ['미완료 중 CVSS 7점 이상',count(stats.highOpen)], ['담당자 미지정',count(stats.unassigned)],
+      ['검토 대기',count(stats.awaiting)], ['기준 미충족',count(stats.assessed-stats.passed)]
+    ];
+    const canUseModel = session && prefs.ai && !demo && (stats.total || stats.assessed);
+    const model = canUseModel ? act('narrate','로컬 AI로 보고 문안 작성','','small','chat')
+      : !session?'Python 뷰어에서 로컬 AI 요약을 사용할 수 있습니다.'
+      : demo?'예시 데이터로 계산한 보고서입니다.'
+      : !prefs.ai?button('nav','로컬 AI 설정','settings','link','settings'):'집계할 기록을 먼저 등록하세요.';
+    return indicators(stats)+`<div class="mg-split">
+      <section class="panel"><div class="row wrap"><h2>경영진 보고 초안</h2><div class="line">
+      ${act('text','텍스트 저장','','small','download')}${act('print','인쇄 · PDF','','small')}</div></div>
+      <p class="pre">${esc(memo(stats,today))}</p>
+      <hr><div class="mg-noprint">${model} ${button('cancel','취소','close','small mg-stop')}</div>
+      <div id="mg-narrative" class="pre" role="status">${esc(ai)}</div>
+      <p class="minor">재개율은 한 번 이상 완료한 항목 중 다시 열린 항목의 비율입니다. 미평가와 해당 없음은 기준 충족률에서 제외합니다.</p></section>
+      <section class="panel"><h2>집계 근거</h2>
+      ${summaries.map(([k,v])=>`<div class="row sub">${k}<b>${v}</b></div>`).join('')}
+      <p class="minor">조치 대장과 준수 기준 전체 · 보관 처리한 항목 제외</p></section>
+      ${monthly(stats)}${bands(stats)}</div>`;
+  }
+  function exportCSV(name, rows) {
+    const field = v => {
+      let text = String(v ?? '');
+      if (/^\s*[=+\-@]/.test(text)) text = "'" + text;
+      return '"' + text.replaceAll('"','""') + '"';
+    };
+    download('\ufeff'+rows.map(row=>row.map(field).join(',')).join('\r\n'),name+'.csv','text/csv;charset=utf-8');
+  }
+  globalThis.Governance=Object.freeze({
+    states,captions,act,columns,status,isOverdue,dashboard,facts,memo,brief,exportCSV
+  });
+})();
+</script>
+<script>// A single shared dialog for entering manual records and reading their revisions.
+(() => {
+  'use strict';
+
+  function unavailable(id) {
+    return '현재 보관함에 없는 보고서 · ' + id.slice(0, 12) + '…';
+  }
+
+  function reportOptions(reports, selected) {
+    const options = [option('', '연결 안 함', selected)];
+    if (selected && !reports.has(selected)) options.push(option(selected, unavailable(selected), selected));
+    for (const [id, name] of reports) options.push(option(id, name, selected));
+    return options.join('');
+  }
+
+  function revisions(kind, entries, reports) {
+    if (!entries?.length) return '';
+    const {captions, states} = Governance;
+    function value(key, raw) {
+      if (raw === '' || raw == null) return '미입력';
+      if (key === 'status') return states[kind][raw];
+      if (key === 'reportId') return reports.get(raw) || unavailable(raw);
+      return String(raw);
+    }
+    const items = entries.map((entry, index) => {
+      const previous = entries[index - 1];
+      const fields = entry.changed.filter(key => Object.hasOwn(captions, key) &&
+        (previous || (entry[key] !== '' && entry[key] != null)));
+      const changes = fields.map(key => {
+        const before = previous ? `<div class="mg-before">이전 · ${esc(value(key, previous[key]))}</div>` : '';
+        return `<dt>${esc(captions[key])}</dt>
+          <dd>${before}<div class="mg-after">${previous ? '변경 · ' : ''}${esc(value(key, entry[key]))}</div></dd>`;
+      }).join('');
+      const action = previous ? fields.map(key => captions[key]).join(', ') + ' 변경' : '최초 등록';
+      return `<details class="mg-revision">
+        <summary><time datetime="${esc(entry.at)}">${date({date:entry.at})} KST</time>
+          · ${esc(states[kind][entry.status])} · ${esc(action)}</summary>
+        <dl>${changes}</dl></details>`;
+    });
+    return `<details class="mg-history"><summary>변경 이력 · ${entries.length}건</summary>
+      ${items.reverse().join('')}</details>`;
+  }
+
+  function open(kind, existing = null, readOnly = false, linkId = '') {
+    if (!['ticket', 'control'].includes(kind) || (existing && existing.kind !== kind)) {
+      throw Error('관리 항목의 종류를 확인해 주세요.');
+    }
+    const isTicket = kind === 'ticket';
+    const locked = Boolean(readOnly || existing?.archived || example);
+    const today = Ledger.today();
+    const data = existing?.data || {
+      opened: today, status: isTicket ? 'open' : 'pending', reportId: linkId
+    };
+    const {captions, states} = Governance;
+    const reports = new Map(live.filter(r => /^[a-f0-9]{64}$/i.test(r.id)).map(r => [r.id, label(r)]));
+    const heading = (isTicket ? '조치 기록' : '준수 기준') + (locked ? ' 보기' : existing ? ' 수정' : ' 등록');
+    const required = '<span class="mg-required" aria-hidden="true">*</span>';
+    const field = (key, body, needed = false) => `<label><span>${captions[key]} ${needed ? required : ''}</span>${body}</label>`;
+    const input = (key, type, attrs = '', needed = false) => field(key,
+      `<input name="${key}" type="${type}" value="${esc(data[key])}" ${attrs} ${needed ? 'required' : ''}>`, needed);
+    const text = (key, max, needed = false) => input(key, 'text', `maxlength="${max}"`, needed);
+    const area = (key, max) => field(key,
+      `<textarea name="${key}" rows="3" maxlength="${max}">${esc(data[key])}</textarea>`);
+    const status = field('status', `<select name="status" required>${Object.entries(states[kind])
+      .map(([id, name]) => option(id, name, data.status)).join('')}</select>`, true);
+    const link = field('reportId', `<select name="reportId">${reportOptions(reports, data.reportId)}</select>`);
+    const dates = isTicket ? `<div class="two">
+      ${input('opened', 'date', 'max="' + today + '"', true)}${input('due', 'date')}</div>
+      <div class="two">${input('score', 'number', 'min="0" max="10" step="0.1" inputmode="decimal" placeholder="0~10"')}
+      ${input('closedOn', 'date', 'max="' + today + '"')}</div>` : '';
+    const instructions = locked ? (existing?.archived ? '보관한 기록입니다. 복원한 뒤 수정할 수 있습니다.' : '읽기 전용 기록입니다.')
+      : isTicket ? '* 필수 항목입니다. 완료하려면 완료일과 근거를 입력하세요.'
+      : '* 필수 항목입니다. 충족 또는 해당 없음으로 판정하려면 근거를 입력하세요.';
+    const dialog = $('modal');
+    dialog.innerHTML = `<form id="mg-entry" autocomplete="off">
+      <div class="row"><h2 id="dialogtitle">${heading}</h2>${ib('close','닫기','close')}</div>
+      <p class="minor">${instructions}</p>
+      <fieldset class="mg-fields" ${locked ? 'disabled' : ''}>
+        ${text('title', 160, true)}
+        <div class="two">${text('ref', 120)}${isTicket ? text('owner', 80) : text('framework', 100)}</div>
+        <div class="two">${status}${isTicket ? link : text('owner', 80)}</div>
+        ${isTicket ? dates + area('patch', 2000) : link}
+        ${area('evidence', 2000)}${area('note', 5000)}
+      </fieldset>
+      ${revisions(kind, data.history, reports)}
+      <div id="formerror" role="alert" tabindex="-1"></div>
+      ${locked ? '' : '<button type="submit" class="primary">저장하기</button>'}
+    </form>`;
+
+    const form = $('mg-entry');
+    const error = $('formerror');
+    const get = name => form.elements.namedItem(name);
+    function markRequired(name, needed) {
+      const control = get(name);
+      control.required = needed;
+      const caption = control.closest('label').querySelector('span');
+      caption.innerHTML = captions[name] + (needed ? ' ' + required : '');
+    }
+    function updateFields() {
+      const status = get('status').value;
+      markRequired('evidence', isTicket ? status === 'closed' : ['pass', 'na'].includes(status));
+      if (isTicket) {
+        markRequired('closedOn', status === 'closed');
+        get('closedOn').disabled = status !== 'closed';
+        get('closedOn').min = get('due').min = get('opened').value;
+      }
+    }
+    updateFields();
+    get('status').addEventListener('change', updateFields);
+    if (isTicket) get('opened').addEventListener('input', updateFields);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (locked || form.getAttribute('aria-busy') === 'true') return;
+      error.textContent = '';
+      const submit = form.querySelector('[type=submit]');
+      try {
+        const values = Object.fromEntries(new FormData(form));
+        if (isTicket) {
+          values.score = values.score === '' ? null : Number(values.score);
+          if (values.status !== 'closed') values.closedOn = '';
+        }
+        const record = Ledger[kind](values, existing?.data || null);
+        form.setAttribute('aria-busy', 'true');
+        submit.disabled = true;
+        await Management.commit(kind, record, existing);
+        if (dialog.contains(form)) dialog.close();
+      } catch (err) {
+        error.textContent = err.message || '저장하지 못했습니다. 입력 내용을 확인해 주세요.';
+        error.focus();
+      } finally {
+        form.removeAttribute('aria-busy');
+        submit.disabled = false;
+      }
+    });
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+
+  globalThis.RecordForm = Object.freeze({open});
+})();
+</script>
+<script>// Local document selection and comparison. The parent owns imports and archiving.
+(() => {
+  'use strict';
+  const pageSize = 30;
+  const names = {added:'추가', removed:'제외', changed:'변경', same:'동일'};
+  const fields = ['name','version','supplier','license','ref'];
+  const headings = ['구성품','버전','공급자','라이선스','문서 참조'];
+  let documents = [], current, previous, difference, demo = false;
+  let compare = false, query = '', page = 0, entries = [], filtered = [];
+
+  function control(key, label, cls = 'small', symbol = '', attributes = '') {
+    return `<button type="button" data-component="${key}" class="${cls}" ${attributes}>
+      ${symbol ? icon(symbol, 16) : ''}${esc(label)}</button>`;
+  }
+  function picker(key, label, chosen) {
+    const options = documents.map(doc => option(doc.id,
+      doc.name + ' · ' + date({date:doc.importedAt}) + ' · ' + number(doc.items.length) + '건', chosen.id));
+    return `<label>${label}<select id="component-${key}" data-component="${key}">
+      ${options.join('')}</select><small>${esc(chosen.format)} · ${number(chosen.items.length)}건</small></label>`;
+  }
+
+  function prepare() {
+    const values = item => fields.map(key => item?.[key] || '').join(' ');
+    if (compare && difference) {
+      entries = [
+        ...difference.added.map(after => ({type:'added',after})),
+        ...difference.removed.map(before => ({type:'removed',before})),
+        ...difference.changed.map(row => ({...row,type:'changed'}))
+      ];
+    } else {
+      entries = current.items.map(after => ({after}));
+    }
+    for (const row of entries) {
+      row.search = [names[row.type], values(row.before), values(row.after)].join(' ').toLowerCase();
+    }
+    page = 0;
+  }
+
+  function field(value) {
+    return value?.length > 18 ? `<span class="tags">${esc(value)}</span>` : esc(value || '—');
+  }
+  function display({type, before, after}) {
+    if (!type) return fields.map(key => field(after[key]));
+    const item = after || before;
+    const value = key => {
+      if (!before || !after || before[key] === after[key]) return field(item[key]);
+      return `<small class="tags">이전 · ${esc(before[key] || '—')}</small>
+        <b class="tags">현재 · ${esc(after[key] || '—')}</b>`;
+    };
+    const tone = type === 'added' ? 'done' : type === 'changed' ? 'reading' : '';
+    return [`<span class="chip ${tone}">${names[type]}</span>`, field(item.name),
+      value('version'), value('supplier'), value('license')];
+  }
+
+  function results() {
+    const search = query.trim().normalize('NFC').toLowerCase();
+    filtered = search ? entries.filter(row => row.search.includes(search)) : entries;
+    const pages = Math.max(1, Math.ceil(filtered.length/pageSize));
+    page = Math.min(Math.max(page, 0), pages - 1);
+    const slice = filtered.slice(page * pageSize, (page + 1) * pageSize);
+    const columns = compare ? ['구분', ...headings.slice(0,4)] : headings;
+    const message = search ? '검색어와 일치하는 항목이 없습니다.' :
+      compare ? '두 명세의 구성품 선언이 모두 같습니다.' : '등록된 구성품이 없습니다.';
+    const pager = pages <= 1 ? '' : `<div class="line bar center">
+      ${control('prev','이전','small','back',page ? '' : 'disabled')}
+      <select aria-label="구성품 페이지" data-component="page">
+        ${Array.from({length:pages}, (_, i) => option(i, (i+1)+' / '+pages, page)).join('')}
+      </select>${control('next','다음','small','arrow',page+1 === pages ? 'disabled' : '')}</div>`;
+    return `<div class="row wrap bar"><b role="status">${search ? '검색 결과' : compare ? '변경 내역' : '현재 구성품'}
+      ${number(filtered.length)}건</b>
+      ${demo || !filtered.length ? '' : control('csv',search ? '검색 결과 CSV' : compare ? '변경 내역 CSV' : '현재 명세 CSV','small','download')}</div>
+      ${Governance.columns(columns, slice.map(display), message)}${pager}`;
+  }
+
+  function exportRows() {
+    const values = item => fields.map(key => item?.[key] || '');
+    if (compare) {
+      const titles = ['구분', ...['이전','현재'].flatMap(side => headings.map(h => side+' '+h))];
+      Governance.exportCSV('component-changes', [titles, ...filtered.map(row =>
+        [names[row.type], ...values(row.before), ...values(row.after)])]);
+    } else {
+      Governance.exportCSV('component-inventory', [headings, ...filtered.map(row => values(row.after))]);
+    }
+  }
+
+  function content() {
+    const add = demo ? '' : Governance.act('importInventory','명세 가져오기','','primary','plus');
+    const hint = 'CycloneDX JSON, SPDX 2.x JSON, npm package-lock v2·v3를 지원합니다. 문서당 최대 10,000개를 읽습니다.';
+    if (!current) return `<section class="panel welcome"><div class="mark">${icon('layers',30)}</div>
+      <h2>소프트웨어 구성품 명세</h2><p>${hint}<br>명세 두 건을 선택하면 구성품의 버전, 공급자, 라이선스 변화를 확인할 수 있습니다.</p>${add}</section>`;
+    const selectors = previous ? `<div class="selectors">
+      ${picker('previous','이전 명세',previous)}
+      <button data-component="swap" type="button" class="small" title="순서 바꾸기" aria-label="순서 바꾸기">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7h18l-4-4m4 14H3l4 4"/>
+        </svg>
+      </button>
+      ${picker('current','현재 명세',current)}</div>` : picker('current','현재 명세',current);
+    const cards = difference ? `<div class="cards mg-cards" id="component-counts">
+      ${Object.entries(names).map(([k, label]) => `<article class="panel kpi"><b>${label}</b>
+        <div class="num">${number(k === 'same' ? difference.same : difference[k].length)}<small>건</small></div></article>`).join('')}</div>` : '';
+    const tabs = previous ? `<div class="segments">
+      ${control('diff','변경 내역',compare?'on':'','', 'aria-pressed="'+compare+'"')}
+      ${control('current-list','현재 명세',compare?'':'on','', 'aria-pressed="'+(!compare)+'"')}</div>`
+      : '<h2>구성품 목록</h2>';
+    return `<section class="panel"><div class="row wrap"><h2>구성품 명세 ${number(documents.length)}건</h2>${add}</div>
+      ${selectors}
+      <div class="row wrap bar"><p class="minor">${previous ? '이름, 버전, 공급자, 라이선스가 모두 같은 항목은 하나로 셉니다.' :
+         '다른 명세를 가져오면 두 문서를 비교할 수 있습니다.'}</p>
+      ${demo ? '' : '<div class="line"><span class="minor">현재 명세</span>' +
+        Governance.act('toggleArchive','보관 처리',current.id,'small')+'</div>'}</div>
+      <details class="minor"><summary>지원 형식 및 한도</summary><p>${hint}</p></details></section>${cards}
+      <section class="panel"><div class="row wrap">${tabs}
+        <input type="search" id="component-search" data-component="search" aria-label="구성품 검색"
+          value="${esc(query)}" placeholder="이름, 버전, 공급자, 라이선스">
+        </div><div id="component-results">${results()}</div>
+      </section>`;
+  }
+
+  function selectPair(a, b) {
+    current = a;
+    previous = b;
+    difference = b ? Inventory.diff(b.items, a.items) : null;
+    if (!b) compare = false;
+    query = '';
+    prepare();
+  }
+
+  function view(snapshots, isDemo) {
+    const reset = demo !== isDemo || documents[0]?.id !== snapshots[0]?.id;
+    demo = isDemo;
+    documents = snapshots;
+    if (!documents.length) {
+      current = previous = difference = null;
+      entries = filtered = [];
+    } else {
+      const a = (!reset && documents.find(x => x.id === current?.id)) || documents[0];
+      const b = (!reset && documents.find(x => x.id === previous?.id && x.id !== a.id)) ||
+        documents.find(x => x.id !== a.id);
+      if (reset) compare = !!b;
+      if (reset || a !== current || b !== previous) selectPair(a,b);
+    }
+    return `<div id="component-view" class="stack">${content()}</div>`;
+  }
+
+  function handle(event) {
+    const target = event.target.closest('#component-view [data-component]');
+    if (!target || !current) return;
+    const key = target.dataset.component;
+    const root = $('component-view');
+    const redraw = () => {
+      root.innerHTML = content();
+      root.querySelector('[data-component="'+key+'"]')?.focus({preventScroll:true});
+    };
+    if (event.type === 'input' && key === 'search') {
+      query = target.value;
+      page = 0;
+      $('component-results').innerHTML = results();
+    } else if (event.type === 'change' && (key === 'current' || key === 'previous')) {
+      const chosen = documents.find(doc => doc.id === target.value);
+      if (!chosen) return;
+      if (key === 'current') selectPair(chosen, chosen === previous ? current : previous);
+      else selectPair(chosen === current ? previous : current, chosen);
+      redraw();
+    } else if ((event.type === 'click' && ['prev','next'].includes(key)) || (event.type === 'change' && key === 'page')) {
+      page = key === 'page' ? Number(target.value) : page + (key === 'next' ? 1 : -1);
+      $('component-results').innerHTML = results();
+      $('component-search').focus({preventScroll:true});
+      $('component-results').scrollIntoView({block:'start'});
+    } else if (event.type === 'click') {
+      if (key === 'swap' && previous) {
+        selectPair(previous, current);
+        redraw();
+      } else if (key === 'diff' || key === 'current-list') {
+        compare = key === 'diff' && !!previous;
+        prepare();
+        redraw();
+      } else if (key === 'csv' && !demo && filtered.length) exportRows();
+    }
+  }
+  for (const event of ['input','change','click']) document.addEventListener(event, handle);
+  globalThis.Components = Object.freeze({view});
+})();
+</script>
+<script>(() => {
+  'use strict';
+  const {act, columns, states, captions, status, exportCSV} = Governance;
+  const tabs = {
+    summary:'조치 현황', ticket:'조치 대장', control:'준수 기준', assets:'자산 대조',
+    inventory:'구성품', brief:'업무 보고', files:'백업·복원'
+  };
+  const pageSize = 20;
+  let tab = read('manage-tab','summary');
+  if (!Object.hasOwn(tabs,tab)) tab='summary';
+  let saved = null, samples, problem = '', pending = false;
+  let search = '', state = 'all', report = '', position = 0, draft = null;
+  const archivedName = {inventory:'구성품 명세',control:'준수 기준',ticket:'조치 항목'};
+  const active = kind => rows().filter(r=>r.kind===kind && !r.archived);
+  const byId = id => rows().find(row=>row.data.id===id);
+
+  function demoRows() {
+    const items = [];
+    const asOf = Ledger.today();
+    const offset = n => new Date(Date.parse(asOf)+86400000*n).toISOString().slice(0,10);
+    function add(kind,data) {
+      items.push({data,kind,archived:false});
+    }
+    for (const [ref,title,owner,age,end,status,score] of [
+      ['SEC-023','분기 접근권한 승인서 정리','운영팀',12,-3,'working',null],
+      ['SEC-028','배포 승인 절차 보완','',4,5,'open',null],
+      ['SEC-027','저장소 패치 적용 증빙 검토','플랫폼팀',9,2,'verify',7.2],
+      ['SEC-019','패키지 업데이트 기록','개발팀',34,-20,'closed',5.4],
+      ['SEC-012','문서 보존 정책 반영','운영팀',66,-45,'closed',null],
+      ['SEC-008','백업 절차 개정','인프라팀',92,-82,'closed',4.1]
+    ]){
+      const closed = status==='closed';
+      add('ticket', Ledger.ticket({
+        ref,title,owner,opened:offset(-age),due:offset(end),status,score,
+        closedOn:closed ? offset(end) : '',evidence:closed?'예시 승인 기록':'',
+        patch:closed?'변경 작업 완료 및 담당자 검토':''
+      }));
+    }
+    for (const [ref,title,status] of [
+      ['POL-1','정기 검토 기록 보관','pass'],['POL-2','담당자 지정','fail'],['POL-3','변경 이력 확인','pending']
+    ]) add('control',Ledger.control({ref,title,status,framework:'사내 관리 기준',evidence:status==='pass'?'예시 승인서 A':''}));
+    add('assets',{id:'registers',registry:'APP-207,정산 관리,운영팀\nAPP-208,예약 관리,\nAPP-209,사내 교육,교육팀',
+      release:'APP-207,정산 관리\nAPP-208,일정 관리\nAPP-210,비품 신청'});
+    for (const i of [2,1]) {
+      const names=i===2?['calendar','reports','print']:['calendar','reports','mail'];
+      add('inventory',{id:'sample'+i,name:'예시 명세 '+i,format:'CycloneDX',importedAt:offset(i-2)+'T00:00:00Z',
+        items:names.map(name=>({name,version:name==='calendar'?i+'.0':'1.0',supplier:'예시 팀',license:'',ref:''}))});
+    }
+    return items;
+  }
+
+  function rows() {
+    if (example) return samples ??= demoRows();
+    return saved || [];
+  }
+  async function refresh() {
+    pending=true;
+    try {
+      saved=await CaseStore.load();
+      problem='';
+    } catch (error) {
+      problem=error.message;
+    } finally {
+      pending=false;
+    }
+    if (route==='manage' && !example) render();
+  }
+  function changeTab(next, nextState='all', link='') {
+    if (!Object.hasOwn(tabs,next)) return;
+    tab=next;
+    state=nextState;
+    search='';
+    position=0;
+    report=link;
+    if (!example) save('manage-tab',tab);
+    if (route==='manage') render();
+    else navigate('manage');
+  }
+  async function commit(kind,data,prior=null,archived=false) {
+    if (example) throw Error('예시 화면은 읽기 전용입니다.');
+    await CaseStore.put(kind,data,prior,archived);
+    if (!prior && (kind==='ticket'||kind==='control')) {
+      state='all';
+      search=report='';
+      position=0;
+    }
+    await refresh();
+  }
+  async function saveAssets(fields) {
+    const data={id:'registers',...Registers.validate(fields)};
+    await commit('assets',data,byId('registers'));
+  }
+  function collect() {
+    const tickets=active('ticket').map(row=>row.data);
+    const controls=active('control').map(row=>row.data);
+    const today=Ledger.today();
+    return {tickets,controls,today,stats:Ledger.summary(tickets,controls,today)};
+  }
+
+  function view() {
+    if (!example && problem) return `<section class="panel"><p class="warning">${esc(problem)}</p>${act('refresh','다시 열기')}</section>`;
+    if (!example && !saved) {
+      if (!pending) void refresh();
+      return '<p role="status">조치 기록을 불러오는 중입니다.</p>';
+    }
+    const navigation=Object.entries(tabs).map(([key,name])=>
+      act('tab',name,key,key===tab?'on':'')).join('');
+    const heading=`<div class="mg-tabs"><div class="segments" role="group" aria-label="보안 관리 메뉴">${navigation}</div>
+      <span class="minor">${example?'예시 데이터 · 읽기 전용':Ledger.today()+' KST'}</span></div>`;
+    let body;
+    if (tab==='summary') {
+      const {tickets,controls,stats,today}=collect();
+      body=Governance.dashboard(tickets,controls,stats,today,example);
+    } else if (tab==='brief') {
+      const {stats,today}=collect();
+      const key=JSON.stringify(Governance.facts(stats));
+      body=Governance.brief(stats,today,!example && draft?.key===key?draft.text:'',example);
+    } else if (tab==='inventory') {
+      const snapshots=active('inventory').map(row=>row.data).sort((a,b)=>b.importedAt.localeCompare(a.importedAt));
+      body=Components.view(snapshots,example);
+    } else if (tab==='assets') {
+      const data=byId('registers')?.data;
+      body=Registers.view({registry:data?.registry||'',release:data?.release||''},example);
+    } else if (tab==='files') body=filesView();
+    else body=listView();
+    return heading+body;
+  }
+  function listView() {
+    const isTicket=tab==='ticket';
+    const all=active(tab);
+    const filters={all:'모든 상태',...states[tab]};
+    if (isTicket) Object.assign(filters,{overdue:'기한 초과',soon:'7일 이내 마감',missing:'기한 미지정'});
+    Object.assign(filters,{unassigned:'담당자 미지정',noEvidence:'근거 미입력'});
+    if(!Object.hasOwn(filters,state))state='all';
+    const linked=new Set(all.map(r=>r.data.reportId).filter(Boolean));
+    const sources=records.filter(r=>linked.has(r.id));
+    if (report && !sources.some(r=>r.id===report)) report='';
+    const subtitle=isTicket?'확인된 문제의 담당자, 기한, 패치 내역과 완료 근거를 관리합니다.':
+      '사내 기준이나 OWASP ASVS 등에서 검토할 항목을 등록하고, 판정과 근거를 기록합니다.';
+    const create=example?'':act('new',isTicket?'조치 등록':'기준 등록',tab,'primary','plus');
+    return `<section class="panel mg-list"><div class="row wrap"><h2>${tabs[tab]} · ${number(all.length)}건</h2>
+      <div class="line wrap">${act('csv','CSV','','small','download')}${create}</div></div>
+      <p class="minor">${subtitle}</p>
+      <div class="line wrap mg-tools">
+      <input id="mg-search" type="search" placeholder="제목, 번호, 담당자, 메모" aria-label="관리 기록 검색" value="${esc(search)}">
+      <select id="mg-filter" aria-label="상태 필터">${Object.entries(filters).map(([k,v])=>option(k,v,state)).join('')}</select>
+      ${sources.length?`<select id="mg-report" aria-label="연결 보고서 필터">${option('','모든 보고서',report)+sources.map(r=>option(r.id,label(r),report)).join('')}</select>`:''}
+      </div><div id="mg-rows">${table()}</div></section>`;
+  }
+  function matches(row,today) {
+    const unresolved=row.status!=='closed';
+    switch (state) {
+      case 'all': return true;
+      case 'overdue': return Governance.isOverdue(row,today);
+      case 'soon': return unresolved && row.due>=today && Date.parse(row.due)-Date.parse(today)<=7*86400000;
+      case 'unassigned': return unresolved && !row.owner;
+      case 'missing': return unresolved && !row.due;
+      case 'noEvidence': return !row.evidence;
+      default: return row.status===state;
+    }
+  }
+  function filtered() {
+    const q=search.toLowerCase().trim(),today=Ledger.today();
+    return active(tab).map(r=>r.data).filter(r=>{
+      if (!matches(r,today) || (report && r.reportId!==report)) return false;
+      return !q || [r.title,r.ref,r.owner,r.patch,r.framework,r.evidence,r.note].some(v=>v?.toLowerCase().includes(q));
+    }).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
+  }
+  function table() {
+    const list=filtered(), today=Ledger.today(), ticket=tab==='ticket';
+    const last=Math.max(0, Math.ceil(list.length/pageSize)-1);
+    position=Math.min(Math.max(0,position),last);
+    const cells=list.slice(position*pageSize, (position+1)*pageSize).map(r=>{
+      const sub=[r.ref,r.reportId?'보고서 연결':'',r.history.length+'회 기록'].filter(Boolean).join(' · ');
+      const first=`<div class="mg-title">${act('edit',r.title,r.id,'text-btn')}<small>${esc(sub)}</small></div>`;
+      const cols=[first,status(tab,r.status),esc(r.owner||'미지정')];
+      if(ticket){
+        const late=Governance.isOverdue(r,today);
+        cols.push(`<span class="${late?'mg-late':''}">${r.due||'—'}${late?' · 초과':''}</span>`,
+          r.score===null?'—':r.score.toFixed(1));
+      } else cols.push(esc(r.framework||'—'));
+      cols.push(r.evidence?'기록됨':'—');
+      if(!example) cols.push(act('toggleArchive','보관 처리',r.id,'small'));
+      return cols;
+    });
+    const head=['항목','상태','담당자',...(ticket?['기한','CVSS']:['기준']),'근거'];
+    if(!example)head.push('관리');
+    return columns(head,cells,'해당하는 기록이 없습니다.')+
+      `<div class="row bar wrap"><span role="status">${number(list.length)}건 · ${position+1} / ${last+1}쪽</span><div class="line">
+      ${position?act('page','이전','-1','small'):''}${position<last?act('page','다음','1','small'):''}</div></div>`;
+  }
+  function exportList() {
+    const fields=tab==='ticket'?['ref','title','status','owner','opened','due','closedOn','score','patch','evidence','note','reportId']:
+      ['ref','title','framework','status','owner','evidence','note','reportId'];
+    const result=filtered();
+    if (!result.length) return toast('내보낼 항목이 없습니다.');
+    const data=result.map(r=>fields.map(k=>k==='status'?states[tab][r.status]:r[k]));
+    exportCSV(tab==='ticket'?'Remediation':'Controls',[fields.map(k=>captions[k]),...data]);
+  }
+  function filesView() {
+    const archived=rows().filter(r=>r.archived);
+    const data=archived.map(({kind,data})=>[esc(archivedName[kind]),esc(data.title||data.name),act('toggleArchive','복원',data.id,'small','back')]);
+    return `<div class="panel">
+      <h2>보안 관리 백업</h2>
+      <p>조치 이력, 준수 기준, 자산 대장, 구성품 명세와 보관 처리한 항목을 한 파일에 저장합니다. 복원할 때 기존 항목과 겹치는 기록은 건너뜁니다.</p>
+      <div class="line wrap">${example?'예시 데이터':act('backup','관리 기록 백업','','primary','download')+act('restore','백업 가져오기','','','plus')}</div>
+      <p class="minor">보고서 요약과 메모는 기존 보관함에서 따로 백업합니다. 두 백업을 같은 브라우저에 가져오면 보고서와 조치 기록이 다시 연결됩니다.</p>
+      ${button('nav','보고서 보관함','box','link','box')}</div>
+      <article class="panel"><h2>보관 처리한 항목 · ${number(archived.length)}건</h2>
+      ${columns(['유형','제목','관리'],data,'보관 처리한 항목이 없습니다.')}</article>`;
+  }
+  async function importData(data,name) {
+    if (data?.format===CaseStore.format) {
+      const {inserted,skipped}=await CaseStore.restore(data);
+      return {tab:'files',message:`관리 기록 ${inserted}건 복원 · 기존 ${skipped}건 유지`};
+    }
+    const snapshot=await CaseStore.inventory(name,Inventory.read(data));
+    await CaseStore.put('inventory', snapshot);
+    return {tab:'inventory',message:`구성품 ${snapshot.items.length}건 · ${snapshot.format}`};
+  }
+  async function finishImports(target) {
+    saved=null;
+    tab=target;
+    await refresh();
+    changeTab(target);
+  }
+
+  function showDraft(message,key) {
+    draft={text:message,key};
+    const pane=$('mg-narrative');
+    if(!example && pane && key===JSON.stringify(Governance.facts(collect().stats)))pane.textContent=message;
+  }
+  async function narrateManagement(summary) {
+    if(example || !prefs.ai || !session || (!summary.total&&!summary.assessed))return;
+    if (job) return toast('진행 중인 요약을 마친 후 다시 요청하세요.');
+    const facts=Governance.facts(summary),key=JSON.stringify(facts);
+    if(cache.has(key)){
+      stats.hits++;
+      return showDraft(cache.get(key),key);
+    }
+    showDraft('로컬 모델이 집계 수치로 보고 문안을 작성하고 있습니다.', key);
+    const show = text => showDraft('로컬 AI 초안 · '+text, key);
+    try {
+      const result=await modelText(facts, show);
+      const counts=Object.values(facts).filter(Number.isInteger);
+      const numerals=result.replace(/(\d),(?=\d{3}\b)/g,'$1').match(/-?\d+(?:\.\d+)?/g)||[];
+      if (numerals.some(n=>!counts.includes(Number(n))) || /[%％]/.test(result)) {
+        return showDraft('집계와 대조할 수 없는 숫자가 있어 AI 문안을 제외했습니다.',key);
+      }
+      const message='로컬 AI 초안 · '+result;
+      cache.set(key,message);
+      showDraft(message,key);
+    } catch(error) {
+      showDraft(error.name==='AbortError'?'요약을 취소했습니다.':error.message,key);
+    } finally {
+      if(route==='manage' && tab==='brief')render();
+    }
+  }
+  function openRecord(id) {
+    const row=byId(id);
+    if (!row) throw Error('기록을 다시 불러와 주세요.');
+    RecordForm.open(row.kind,row,example||row.archived);
+  }
+  async function action(name,value) {
+    switch(name) {
+      case 'tab': changeTab(value);break;
+      case 'jump': changeTab(value==='fail'?'control':'ticket',value);break;
+      case 'refresh': await refresh();break;
+      case 'edit': openRecord(value);break;
+      case 'new': if (!example) RecordForm.open(value,null,false,report);break;
+      case 'link':
+        if (!example && curr) {
+          const id=curr.id;
+          await refresh();
+          changeTab('ticket');
+          if(!problem) RecordForm.open('ticket',null,false,id);
+        }
+        break;
+      case 'page': position+=Number(value);$('mg-rows').innerHTML=table();break;
+      case 'csv': exportList();break;
+      case 'monthly': {
+        const months=Ledger.monthlyTrend(collect().stats.months);
+        exportCSV('Remediation_Monthly',[['월','접수','완료','재개','미완료','누적 완료율(%)'],
+          ...months.map(m=>[m.month,m.opened,m.closed,m.reopened,m.outstanding,m.rate?.toFixed(1)])]);
+        break;
+      }
+      case 'print': window.print();break;
+      case 'text': {
+        const {stats,today}=collect();
+        const text=Governance.memo(stats,today);
+        const ai=example ? '' : cache.get(JSON.stringify(Governance.facts(stats)));
+        download(text+(ai?'\n\n'+ai:''),'Management_'+today+'.txt','text/plain;charset=utf-8');
+        break;
+      }
+      case 'toggleArchive': {
+        const row=byId(value);
+        if(example || !row)return;
+        await commit(row.kind,row.data,row,!row.archived);
+        toast(row.archived?'복원했습니다.':'백업·복원 탭에서 다시 열 수 있습니다.');
+        break;
+      }
+      case 'backup': {
+        if (example)return;
+        const data=await CaseStore.backup();
+        download(data,'Report_Management_'+Ledger.today()+'.json','application/json');
+        break;
+      }
+      case 'restore':case 'importInventory':
+        if (!loading && !example) $('files').click();
+        break;
+      case 'narrate': await narrateManagement(collect().stats);break;
+    }
+  }
+  document.addEventListener('input',event=>{
+    if(event.target.id!=='mg-search')return;
+    search=event.target.value;
+    position=0;
+    $('mg-rows').innerHTML=table();
+  });
+  document.addEventListener('change',event=>{
+    if(event.target.id==='mg-filter')state=event.target.value;
+    else if(event.target.id==='mg-report')report=event.target.value;
+    else return;
+    position=0;
+    $('mg-rows').innerHTML=table();
+  });
+  globalThis.Management=Object.freeze({view,action,commit,saveAssets,importData,finishImports,clearDraft(){draft=null;}});
+})();
 </script>
 <script>'use strict';
 function settings(){
@@ -1276,10 +2976,10 @@ function settings(){
     <section class="panel"><h2>로컬 보관함</h2>
     <p>브라우저와 포트에 따라 보관함이 구분됩니다. 브라우저 데이터를 지우기 전에 백업하세요. 복원할 때는 가져오기에서 JSON을 선택합니다.</p>
     <div class="row sub">${example?'예시 모드':'저장된 요약 · 휴지통 포함'} <b>${example?'—':number(records.length)+'건'}</b></div>
-    <div class="row sub">요약과 메모의 JSON 크기 <b>${example?'—':number(Math.ceil(new Blob([JSON.stringify(records)]).size/1024))+' KB'}</b></div>
-    ${!example&&records.length?button('backup-all','전체 백업','download','small'):''}</section></div>
+    <div class="row sub">보고서 요약과 메모의 JSON 크기 <b>${example?'—':number(Math.ceil(new Blob([JSON.stringify(records)]).size/1024))+' KB'}</b></div>
+    ${!example&&records.length?button('backup-all','보고서 전체 백업','download','small'):''}</section></div>
     <div class="stack"><section class="panel"><h2>로컬 모델</h2>
-    ${toggle('ai','필요할 때만 AI 요약 사용',session?'집계 도우미에서 요약을 요청할 때만 모델을 호출합니다.':'Python 로컬 뷰어에서 사용할 수 있습니다.',!session)}
+    ${toggle('ai','필요할 때만 AI 요약 사용',session?'집계 도우미와 업무 보고에서 직접 요청할 때만 모델을 호출합니다.':'Python 로컬 뷰어에서 사용할 수 있습니다.',!session)}
     <p>${model?esc(model.model)+' · '+(model.connected?'포트 연결됨':'포트 응답 없음'):'기존 Halogen 설정을 사용합니다.'}</p>
     ${session?button('check','연결 확인','check','small'):''}
     <p class="minor">연결 확인은 로컬 포트의 응답만 확인합니다. 모델의 실제 답변 여부는 요약을 요청하면 확인할 수 있습니다.</p></section>
@@ -1290,6 +2990,7 @@ function settings(){
 
 async function click(el){
   const a=el.dataset.do,v=el.dataset.v,r=records.find(x=>x.id===v);
+  if (a.startsWith('mg-')) return Management.action(a.slice(3),v);
   switch(a){
     case 'nav':navigate(v);break;
     case 'import':if(!loading)$('files').click();break;
@@ -1326,7 +3027,7 @@ async function click(el){
     case 'ask':ask(v);break;
     case 'ai':await narrate(v);break;
     case 'cancel':stop();break;
-    case 'clear':cache.clear();toast('저장된 요약을 비웠습니다.');break;
+    case 'clear':cache.clear();Management.clearDraft();toast('저장된 요약을 비웠습니다.');break;
     case 'flag':{
       const m=logs.get(selected)[+v];m.flag=!m.flag;paintMessages();break;
     }
