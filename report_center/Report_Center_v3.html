@@ -1,0 +1,1393 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="session" content="">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; worker-src blob:; form-action 'none'; base-uri 'none'">
+<title>보고서 센터 · Passive Scan with AI 3.0</title>
+<style>:root {
+  color-scheme: light;
+  --bg: #f5f8f7;
+  --paper: #fff;
+  --soft: #f3f6f5;
+  --ink: #162b28;
+  --text: #3e5450;
+  --muted: #5e716d;
+  --edge: #dce6e2;
+  --line: #e8efec;
+  --green: #06735b;
+  --mint: #e2f5ed;
+  --focus: #117dce;
+  --amber: #885106;
+  --cream: #fff4dd;
+  --alert: #b23232;
+  --radius: 16px;
+  --gap: 20px;
+  --pad: clamp(20px, 3vw, 48px);
+  --shadow: 0 2px 4px rgb(21 55 42 / 3%);
+}
+.dark, [data-theme=dark] {
+  color-scheme: dark;
+  --bg: #101a19;
+  --paper: #192624;
+  --soft: #21312e;
+  --ink: #f1f8f6;
+  --text: #c6d8d3;
+  --muted: #a3b9b3;
+  --edge: #354945;
+  --line: #2b3e39;
+  --green: #75dfbd;
+  --mint: #163f35;
+  --focus: #7fc4ff;
+  --amber: #ffcc7e;
+  --cream: #423317;
+  --alert: #ff9a9a;
+  --shadow: none;
+}
+* {box-sizing: border-box}
+[hidden] {display:none!important}
+body {
+  margin:0; background:var(--bg); color:var(--ink);
+  font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif;
+  letter-spacing:-.025em; font-variant-numeric:tabular-nums;
+  word-break:keep-all; overflow-wrap:anywhere;
+}
+h1,h2,h3,p {margin:0}
+h1,h2,h3 {line-height:1.4;letter-spacing:-.045em}
+h1 {font-size:clamp(23px,2.1vw,30px)}
+h2 {font-size:18px}
+h3 {font-size:15px}
+p {color:var(--text);line-height:1.75}
+hr {border:0;border-top:1px solid var(--line);margin:21px 0}
+svg {flex:none;vertical-align:middle}
+a {color:var(--green);text-underline-offset:3px}
+small,.minor {font-size:12.5px;color:var(--muted);font-weight:400}
+.muted {color:var(--muted)}
+.skip {position:fixed;left:12px;top:-100px;z-index:100;display:block;padding:10px 16px;background:var(--paper);border-radius:9px}
+.skip:focus {top:12px}
+:focus-visible {outline:3px solid var(--focus);outline-offset:2px}
+main:focus {outline:none}
+button,input,select,textarea {color:inherit;font:inherit;letter-spacing:inherit}
+button,input:not([type=checkbox]),select,textarea {
+  background:var(--paper);border:1px solid var(--edge);border-radius:9px;
+  min-width:0;max-width:100%;padding:8px 12px;line-height:1.45;min-height:38px;
+}
+input::placeholder,textarea::placeholder {color:var(--muted);opacity:1}
+select {cursor:pointer;text-overflow:ellipsis}
+input[type=checkbox] {accent-color:#087961;cursor:pointer;width:17px;height:17px;vertical-align:middle;margin:2px}
+textarea {resize:vertical}
+button,.old {
+  display:inline-flex;justify-content:center;align-items:center;gap:7px;
+  cursor:pointer;font-weight:600;font-size:13.5px;color:var(--text);
+  transition:background-color .15s,color .15s,border-color .15s;
+}
+button:hover:not(:disabled) {background:var(--soft);border-color:var(--muted);color:var(--ink)}
+button:disabled,input:disabled {opacity:.55;cursor:not-allowed}
+button.primary {background:#087961;color:white;border-color:transparent;padding-inline:16px}
+button.primary:hover:not(:disabled) {background:#05644f;color:white;border-color:transparent}
+button.small {font-size:12.5px;min-height:33px;padding:5px 10px}
+button.icon,button.icon-btn,button[aria-label]:not(.primary):has(>svg:only-child) {
+  padding:6px;min-height:34px;min-width:34px;background:transparent;border-color:transparent;color:var(--muted)
+}
+button[aria-label].marked,button.marked {color:var(--amber)!important}
+button.marked svg {fill:#ffcb50}
+button.link,button.text-btn {border:0;background:transparent;padding:0;min-height:28px;text-align:left;justify-content:flex-start;color:var(--green)}
+button.text-btn {font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+button.link:hover:not(:disabled),button.text-btn:hover:not(:disabled) {background:transparent;color:var(--green);text-decoration:underline}
+.row,.line {display:flex;align-items:center;gap:12px;min-width:0}
+.row {justify-content:space-between}
+.line {gap:8px}
+.row>*,.line>*,.stack>*,.two>*,.pair>* {min-width:0}
+.wrap {flex-wrap:wrap}
+.center {justify-content:center}
+.stack {display:flex;flex-direction:column;gap:var(--gap)}
+.two,.pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:start}
+.pair {grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr)}
+.panel {background:var(--paper);border:1px solid var(--edge);box-shadow:var(--shadow);border-radius:var(--radius);padding:23px;min-width:0}
+.panel>p {margin:12px 0}
+.panel>*:last-child {margin-bottom:0}
+.panel>h2 {margin-bottom:12px}
+.panel>.row:first-child {margin-bottom:14px}
+.sub {padding:10px 0;border-bottom:1px solid var(--line);color:var(--text);font-size:13.5px}
+.sub>b {color:var(--ink);text-align:right}
+.sub+button {margin-top:14px}
+.chip {font-size:12px;font-weight:600;line-height:1.65;border-radius:6px;color:var(--muted);background:var(--soft);padding:3px 8px;display:inline-flex;align-items:center;gap:5px}
+.chip.done {background:var(--mint);color:var(--green)}
+.chip.reading {background:var(--cream);color:var(--amber)}
+.segments {display:flex;flex-wrap:wrap;gap:2px;background:var(--soft);padding:4px;border-radius:10px}
+.segments button {font-size:12.5px;min-height:31px;padding:5px 11px;border:0;background:transparent;border-radius:7px;color:var(--muted)}
+.segments .on {background:var(--paper);color:var(--green);box-shadow:0 1px 4px rgb(19 47 39 / 12%)}
+
+/* Navigation and page frame */
+#layout {display:grid;grid-template-columns:215px minmax(0,1fr);min-height:100vh}
+#sidebar {
+  display:flex;flex-direction:column;align-items:stretch;position:sticky;top:0;
+  height:100vh;height:100dvh;overflow:auto;background:var(--paper);border-right:1px solid var(--edge);
+  padding:24px 14px 18px;gap:32px;
+}
+.brand {display:flex;align-items:center;gap:10px;font-size:15px;font-weight:750;line-height:1.4;letter-spacing:-.04em;padding-left:5px}
+.brand span,.brand small b {color:var(--green)}
+.brand small {display:block;margin-top:2px;font-size:12px}
+.brand small b {font-size:11px;padding:2px 5px;background:var(--mint);border-radius:5px;margin-left:2px}
+#nav {display:flex;flex-direction:column;gap:5px}
+#nav button,#foot button {background:transparent;border:0;justify-content:flex-start;gap:12px;width:100%;font-size:14px;min-height:44px;padding:10px 13px;color:var(--text)}
+#nav button:hover,#foot button:hover {background:var(--soft)}
+#nav button.on,#nav button.active,#nav button[aria-current=page] {background:var(--mint);color:var(--green);font-weight:700}
+#foot {margin-top:auto;color:var(--muted);font-size:12.5px}
+.workspace {min-width:0}
+#top {display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px var(--pad);min-height:72px;background:var(--paper);border-bottom:1px solid var(--edge)}
+#top>*,#content>* {min-width:0}
+#content {display:flex;flex-direction:column;gap:var(--gap);padding:30px var(--pad) 44px;max-width:1580px;margin:auto}
+
+/* Archive and comparison tables */
+#query {width:228px}
+#folder {max-width:165px}
+.bar {margin:15px 0;font-size:13px;color:var(--text)}
+#rows>.bar:last-child {margin-bottom:0}
+.scroll {max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+table {border-collapse:collapse;font-size:13.5px;width:100%;text-align:left}
+th,td {padding:14px 12px;white-space:nowrap;border-bottom:1px solid var(--line);vertical-align:middle}
+th {background:var(--soft);font-weight:600;font-size:12.5px;color:var(--muted)}
+th:first-child {border-radius:8px 0 0 8px}
+th:last-child {border-radius:0 8px 8px 0}
+tbody tr:hover {background:var(--soft)}
+td:has(.tags) {min-width:175px;max-width:320px;white-space:normal}
+.compact td {padding-block:6px}
+.tags {display:block}
+.tags:not(:empty) {margin-top:4px}
+td:has([data-do=star]) .tags {padding-inline-start:42px}
+.old {text-decoration:none;color:var(--green)}
+
+/* Dialogs, settings and local assistant */
+dialog {background:var(--paper);color:var(--ink);padding:24px;border:none;box-shadow:0 16px 55px rgb(0 20 15 / 22%);border-radius:var(--radius);width:min(490px,94vw);max-height:92dvh}
+dialog::backdrop {background:rgb(8 28 25 / 48%)}
+#edit-form,#edit-form label {display:grid;gap:14px;min-width:0}
+#edit-form label {gap:5px;font-weight:600;color:var(--text);font-size:13px}
+#edit-form label>* {color:var(--ink);font-weight:400;width:100%;font-size:14px}
+#formerror {color:var(--alert)}
+#formerror:empty {display:none}
+#toast {position:fixed;z-index:10;bottom:30px;left:50%;transform:translateX(-50%);border-radius:12px;background:#13382f;color:white;box-shadow:0 6px 18px rgb(0 25 20 / 17%);padding:12px 18px;max-width:90%;width:max-content}
+.setting {display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:15px 0}
+.setting+.setting {border-top:1px solid var(--line)}
+.setting small {display:block;margin-top:3px}
+input[role=switch] {appearance:none;width:40px;height:23px;flex:none;border:0;border-radius:22px;background:var(--muted);padding:3px}
+input[role=switch]::before {content:'';display:block;border-radius:50%;width:17px;height:17px;background:white;transition:transform .2s}
+input[role=switch]:checked {background:#087961}
+input[role=switch]:checked::before {transform:translateX(17px)}
+.assist .stack {gap:8px}
+#messages {min-height:260px;height:42vh;overflow:auto;padding-right:4px;margin:18px 0;overscroll-behavior:contain}
+#messages .nodata {display:flex;flex-direction:column;align-items:center;gap:10px;justify-content:center;text-align:center;height:100%;color:var(--muted)}
+#question {flex:1}
+#ask-form button {padding-inline:12px}
+.answer {margin-bottom:15px}
+.answer>b {display:block;margin:0 0 8px auto;width:fit-content;max-width:92%;background:var(--mint);padding:9px 13px;border-radius:12px 12px 3px;color:var(--green)}
+.answer .minor {margin-top:6px}
+.pre {white-space:pre-wrap;overflow-wrap:anywhere}
+#pending:not(:empty) {margin-top:12px;color:var(--green)}
+
+/* Summary and visual statistics */
+:root {--surface:var(--paper)}
+[data-theme=dark] {--surface:var(--paper)}
+.dense td {padding-block:6px}
+.icon>span,.mobile-title {display:none}
+#foot {border-top:1px solid var(--edge);padding-top:12px}
+#foot>a {padding:10px 13px;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;justify-content:flex-start;text-decoration:none}
+#foot>a:hover {color:var(--green);text-decoration:underline}
+#foot>button {font-size:13px;color:var(--muted)}
+.desk {font-weight:600}
+.slash {color:var(--muted)}
+.chip.local {color:var(--green);background:var(--mint);border-radius:20px;padding:4px 10px}
+.chip.local::before {content:'';width:6px;height:6px;border-radius:50%;background:var(--green)}
+.heading {display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:1px 0 4px}
+.heading>* {min-width:0}
+.meta {margin-top:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.pick {max-width:100%}
+.pick select {width:clamp(190px,21vw,340px);min-height:40px}
+.pick .icon {flex:none}
+.sample,.demo,.warning {display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:11px;padding:10px 15px;font-size:13px;color:var(--green);background:var(--mint)}
+.sample,.demo {justify-content:space-between}
+.sample p,.demo p,.warning p {color:inherit}
+.warning {background:var(--cream);color:var(--amber)}
+.sample .link,.demo .link {font-size:13px}
+.cards,.empty-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi {padding:20px 21px}
+.kpi>.row:first-child {margin-bottom:9px;color:var(--text)}
+.kpi .row svg {color:var(--green)}
+.num {font-size:clamp(27px,2.45vw,40px);font-weight:700;letter-spacing:-.045em;line-height:1.3;margin-bottom:7px}
+.num small {font-size:15px;letter-spacing:-.02em;font-weight:500;margin-left:5px}
+.kpi .minor b {color:var(--green)}
+.pair:not(.assist) {align-items:stretch}
+.plot-head,.hints {flex-wrap:wrap}
+.hints {font-size:12.5px;color:var(--muted);gap:12px}
+.hints select {font-size:13px;min-height:34px;padding:5px 9px;color:var(--text);background:var(--paper)}
+.chart>svg {display:block;width:100%;height:auto;max-height:320px;margin:12px auto 5px;overflow:visible}
+.chart svg text {font-family:inherit;font-size:11.5px;letter-spacing:0;fill:var(--muted)}
+.chart .minor {line-height:1.55}
+.quality {display:flex;flex-direction:column}
+.donut {
+  margin:18px auto 24px;border-radius:50%;width:clamp(140px,13.2vw,200px);max-width:100%;
+  aspect-ratio:1;background:conic-gradient(var(--green) var(--percent,0%),var(--line) 0);display:grid;place-items:center;
+}
+.donut>div {background:var(--paper);border-radius:50%;width:81%;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut strong {font-size:clamp(21px,1.8vw,30px);line-height:1.3;letter-spacing:-.04em}
+.donut span {color:var(--muted);font-size:12px}
+.quality .sub:first-of-type,.donut+.sub {margin-top:auto}
+.quality .sub:last-child {border:0;padding-bottom:0}
+.quality i {display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--green)}
+.quality i.off {background:var(--line);border:1px solid var(--edge)}
+.nodata {display:grid;justify-items:center;align-content:center;min-height:160px;padding:16px;color:var(--muted);text-align:center}
+.welcome {text-align:center;padding:clamp(34px,5.5vw,84px) 22px;border:1.5px dashed var(--edge)}
+.welcome .mark {display:grid;place-items:center;color:var(--green);background:var(--mint);width:68px;height:68px;border-radius:20px;margin:0 auto 18px}
+.welcome h2 {font-size:clamp(20px,2vw,26px);margin-bottom:8px}
+.welcome p {max-width:560px;margin:0 auto 22px;color:var(--muted)}
+.welcome .line {flex-wrap:wrap}
+.welcome button {min-height:42px}
+.empty-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+.empty-grid svg {color:var(--green);margin-bottom:14px}
+.empty-grid h3 {font-size:16px}
+.empty-grid p {font-size:13px;margin-top:6px;color:var(--muted)}
+.selectors {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:end}
+.selectors label {display:grid;gap:7px;font-weight:600;font-size:13px;min-width:0;color:var(--text)}
+.selectors select {width:100%;font-weight:400;color:var(--ink);min-height:41px}
+.selectors button {align-self:end}
+@media (min-width:821px) {
+  .fold #layout {grid-template-columns:76px minmax(0,1fr)}
+  .fold #sidebar {padding-inline:12px;align-items:stretch}
+  .fold .brand {padding:0;justify-content:center}
+  .fold .brand>div,.fold #nav span,.fold #foot span {display:none}
+  .fold #nav button,.fold #foot button,.fold #foot>a {justify-content:center;gap:0;font-size:0;padding-inline:5px}
+}
+@media (max-width:1150px) {
+  :root {--gap:16px;--pad:22px}
+  .panel {padding:18px}
+  .cards,.empty-grid {gap:12px}
+  .kpi {padding:16px}
+  .pair {grid-template-columns:minmax(0,1.75fr) minmax(236px,1fr)}
+}
+@media (min-width:821px) and (max-width:1020px) {
+  #layout {grid-template-columns:190px minmax(0,1fr)}
+  #sidebar {padding-inline:10px}
+  .brand {font-size:14px;gap:7px}
+  .brand svg {width:32px}
+  .cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pair {grid-template-columns:1fr}
+}
+@media (max-width:820px) {
+  :root {--pad:18px;--radius:14px}
+  #layout {display:block}
+  #sidebar {position:fixed;inset:auto 0 0;z-index:5;height:auto;display:block;border:0;border-top:1px solid var(--edge);padding:5px 6px calc(5px + env(safe-area-inset-bottom));box-shadow:0 -3px 10px rgb(20 47 35 / 3%)}
+  #nav {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+  #nav button {flex-direction:column;justify-content:center;align-items:center;padding:7px 1px 6px;min-height:54px;gap:3px;font-size:11.5px}
+  #nav svg {width:20px;height:20px}
+  .brand,#foot,.desk,.slash,#top [data-do=fold] {display:none}
+  .mobile-title {display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:750;font-size:16px;letter-spacing:-.04em}
+  #top {min-height:60px;padding-block:11px}
+  #content {padding-block:22px calc(98px + env(safe-area-inset-bottom))}
+  #toast {bottom:calc(80px + env(safe-area-inset-bottom))}
+  .pair {grid-template-columns:1fr}
+  .cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .donut {width:155px}
+  .quality {display:grid;grid-template-columns:minmax(150px,1fr) 1.5fr;column-gap:16px;align-items:center}
+  .quality h2 {grid-column:1/-1}
+  .quality .donut {margin:4px auto;grid-row:span 3}
+  .quality .sub {margin:0}
+  .quality .minor {grid-column:1/-1}
+  .line:has(#query) {width:100%}
+  #query {flex:1}
+  .heading {gap:10px}
+  #rows .bar .line {flex-wrap:wrap}
+  .welcome {padding:38px 18px}
+}
+@media (max-width:640px) {
+  :root {--pad:14px;--gap:13px}
+  .two,.empty-grid {grid-template-columns:1fr}
+  .panel {padding:16px}
+  .kpi {padding:14px}
+  .num {font-size:26px}
+  .num small {font-size:13px;margin-left:3px}
+  .kpi .row,.kpi .minor {font-size:12px}
+  .cards {gap:10px}
+  .pick {width:100%}
+  .pick select {flex:1;width:0}
+  .segments button {padding-inline:8px;font-size:12px}
+  .empty-grid .panel {display:grid;grid-template-columns:auto 1fr;gap:3px 14px}
+  .empty-grid svg {grid-row:span 2;margin-top:3px}
+  .empty-grid p {margin:0}
+  .selectors {grid-template-columns:minmax(0,1fr) auto;gap:12px}
+  .selectors>button {grid-row:1/3;grid-column:2;align-self:center;transform:rotate(90deg)}
+  .selectors>label {grid-column:1}
+  .hints {gap:7px}
+  .chart svg text {font-size:15px}
+  .chart>.row {gap:8px}
+  .meta {font-size:12px}
+  #folder {max-width:41%}
+  .mobile-title {font-size:15px}
+  #top {gap:7px}
+  #top .line {gap:5px}
+  #top .primary {padding-inline:11px}
+  .quality {display:flex;align-items:stretch}
+  .quality .donut {margin:8px auto 12px}
+  .quality .sub {font-size:13px}
+  .welcome button {font-size:13px}
+  .scroll {margin-inline:-5px;max-width:calc(100% + 10px)}
+  th,td {padding-inline:10px}
+  .bar .line {gap:5px}
+  .chips {gap:6px}
+  .sample,.demo,.warning {padding:9px 12px}
+  #edit-form .two {grid-template-columns:repeat(2,minmax(0,1fr))}
+  dialog {padding:18px}
+}
+@media (max-width:420px) {
+  #top .local {display:none}
+  #nav button {font-size:11px;letter-spacing:-.045em}
+  .segments {max-width:100%}
+  .segments button {padding-inline:6px}
+  .num {font-size:24px}
+  .kpi {padding:12px}
+  .kpi .row {gap:3px}
+  .kpi .row svg {width:16px;height:16px}
+  .kpi .minor {font-size:11.5px}
+  .minor {font-size:12px}
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after {transition:none!important;animation:none!important}
+}
+@media (forced-colors:active) {
+  #nav button.active,.segments .on {outline:2px solid Highlight;outline-offset:-3px}
+  input[role=switch] {appearance:auto}
+  input[role=switch]::before {display:none}
+}
+@media print {
+  #sidebar,#top,#toast,button,.skip,.pick {display:none!important}
+  #layout {display:block}
+  #content {padding:0}
+  .panel {break-inside:avoid;box-shadow:none}
+  .scroll {overflow:visible}
+}
+
+/* Preserve the product name and a full, readable date on wider screens. */
+.brand>div {white-space:nowrap;font-size:13.5px}
+.brand {gap:8px}
+.meta .demo {padding:3px 8px;font-size:12px;border-radius:6px}
+#top .sample {padding:5px 9px;min-height:33px;gap:5px;border:0;flex-wrap:nowrap}
+@media(min-width:1024px) {.pick select {width:clamp(320px,29vw,460px)}}
+@media(max-width:400px) {#top .mobile-title {font-size:12px} #top .sample {font-size:11px;padding:3px 6px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">본문으로 이동</a>
+<div id="layout">
+  <aside id="sidebar">
+    <div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#087961"/><path d="m9 24 11 6 11-6M9 19l11 6 11-6" stroke="#88e2bf" fill="none" stroke-width="2.5" stroke-linejoin="round"/><path d="m7.5 14.5 12.5-7 12.5 7-12.5 7Z" fill="white"/></svg><div>Passive Scan <span>with AI</span><small>보고서 센터 <b>3.0</b></small></div></div>
+    <nav id="nav" aria-label="주 메뉴"></nav><div id="foot"></div>
+  </aside>
+  <div class="workspace">
+    <header id="top"></header>
+    <main id="content" tabindex="-1"></main>
+  </div>
+</div>
+<dialog id="modal" aria-labelledby="dialogtitle"></dialog>
+<input type="file" id="files" multiple accept=".html,.htm,.json" hidden>
+<div id="toast" role="status" hidden></div>
+<script id="metrics">// Only the precomputed summary is portable. Never load or evaluate the source page.
+(() => {
+  'use strict';
+  const OPEN = '<script type="application/json" id="report-data">';
+  const CLOSE = '<' + '/script>';
+  const CHUNK = 64 * 1024, LIMIT = 16 * 1024 * 1024;
+  const count = value => Number.isSafeInteger(value) && value >= 0;
+  const nullable = value => count(value) ? value : null;
+  const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+  const stages = ['basic', 'final', 'recovered', 'unknown'];
+  const modes = ['collect', 'full', 'unknown'];
+  const warn = {
+    date: '시간대가 없어 UTC로 해석한 뒤 한국 시각으로 표시합니다.',
+    fallback: '고유 건수를 확인할 수 없습니다. 요약 행 수만으로는 중복 여부와 기록률을 계산할 수 없습니다.',
+    input: '입력 건수를 확인할 수 없어 중복 건수를 계산하지 않았습니다.',
+    totals: '입력 건수와 고유·중복 건수의 합이 달라 입력·중복 건수를 숨겼습니다.',
+    coverage: '응답 집계의 분모 또는 기록 수가 맞지 않아 기록률을 표시할 수 없습니다.',
+    missing: '응답 집계가 없어 기록률을 계산하지 않았습니다.',
+    mode: '실행 방식을 확인할 수 없어 기록률을 계산하지 않았습니다.',
+    stage: '보고서 종류를 확인할 수 없어 비교하지 않습니다.'
+  };
+  const messages = new Set(Object.values(warn));
+  const skipped = n => '날짜 또는 집계 정보가 불완전한 기록 ' + n + '건을 건너뛰었습니다.';
+
+  async function digest(data) {
+    if (!globalThis.crypto?.subtle) {
+      throw Error('브라우저의 로컬 파일 또는 로컬 서버에서 열어 주세요.');
+    }
+    const bytes = new TextEncoder().encode(JSON.stringify(data));
+    const buffer = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(buffer), n => n.toString(16).padStart(2, '0')).join('');
+  }
+
+  // Retain only a tag-length overlap. Repeatedly concatenating and scanning
+  // the whole prefix would flatten large strings once per chunk.
+  async function manifest(file) {
+    const decoder = new TextDecoder();
+    const parts = [];
+    let overlap = '', opened = false;
+    const end = Math.min(file.size, LIMIT);
+    for (let start = 0; start < end; start += CHUNK) {
+      const bytes = await file.slice(start, Math.min(end, start + CHUNK)).arrayBuffer();
+      let text = overlap + decoder.decode(bytes, {stream: true});
+      if (!opened) {
+        const pos = text.indexOf(OPEN);
+        if (pos < 0) {
+          overlap = text.slice(1 - OPEN.length);
+          continue;
+        }
+        text = text.slice(pos + OPEN.length);
+        opened = true;
+      }
+      const close = text.indexOf(CLOSE);
+      if (close < 0) {
+        parts.push(text.slice(0, 1 - CLOSE.length));
+        overlap = text.slice(1 - CLOSE.length);
+        continue;
+      }
+      parts.push(text.slice(0, close));
+      try {
+        return JSON.parse(parts.join(''));
+      } catch {
+        throw Error('보고서 요약 데이터가 올바른 JSON 형식이 아닙니다.');
+      }
+    }
+    if (file.size > LIMIT) throw Error('파일 앞부분 16MB 안에서 완전한 요약을 찾지 못했습니다.');
+    throw Error(opened ? '보고서 요약이 중간에 끊겼습니다.' : '요약이 포함된 HTML 보고서를 선택해 주세요.');
+  }
+
+  function iso(date, warnings) {
+    if (typeof date !== 'string') return null;
+    const match = /^(\d{4}-\d\d-\d\d)[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(Z|[+-]\d\d:\d\d)?$/.exec(date);
+    if (!match) return null;
+    const day = Date.parse(match[1]);
+    if (!Number.isFinite(day) || new Date(day).toISOString().slice(0, 10) !== match[1]) return null;
+    if (!match[2]) warnings.push(warn.date);
+    const ms = Date.parse(date.replace(' ', 'T') + (match[2] ? '' : 'Z'));
+    return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+  }
+
+  async function normalize(entry) {
+    const h = entry?.head, warnings = [];
+    const date = iso(h?.generated, warnings);
+    if (!date) return null;
+    const run = count(h.runId) || (typeof h.runId === 'string' && /^\d{1,32}$/.test(h.runId))
+      ? String(h.runId) : '';
+    const stageValue = h.reportStage === 'preliminary' ? 'basic' : (h.reportStage ?? 'final');
+    const stage = stages.includes(stageValue) ? stageValue : 'unknown';
+    if (stage === 'unknown') warnings.push(warn.stage);
+    const modeValue = h.executionOptions?.mode || h.requestLoad?.mode;
+    const mode = modes.includes(modeValue) ? modeValue : 'unknown';
+    const validGroup = Array.isArray(h.scope) && h.scope.length &&
+      h.scope.every(v => typeof v === 'string' && v.trim());
+    const group = validGroup ? await digest([...new Set(h.scope)].sort()) : '';
+    const rows = h.urlCollection;
+    const unique = nullable(rows?.uniqueUrls);
+    let total = nullable(rows?.inputRows);
+    let duplicates = null;
+    if (unique === null) {
+      // The row count in summary is neither an input nor a verified unique count.
+      if (total === null && !count(entry.summary?.urlCount)) return null;
+      warnings.push(warn.fallback);
+    } else if (total === null) {
+      warnings.push(warn.input);
+    } else if (total < unique || (unique === 0 && total !== 0) || (rows.mergedRows != null && rows.mergedRows !== total - unique)) {
+      total = null;
+      warnings.push(warn.totals);
+    } else {
+      duplicates = total - unique;
+    }
+    const coverage = h.urlCoverage;
+    let recorded = null;
+    if (mode === 'unknown') warnings.push(warn.mode);
+    if (mode === 'full' && unique !== null) {
+      const n = coverage?.counts?.response;
+      if (coverage?.total == null || n == null) warnings.push(warn.missing);
+      else if (coverage.total !== unique || !count(n) || n > unique) warnings.push(warn.coverage);
+      else recorded = n;
+    }
+    return {run, date, stage, mode, group, total, unique, duplicates, recorded, warnings};
+  }
+
+  async function read(file) {
+    const data = await manifest(file);
+    if (data?.schema !== 2 || !Array.isArray(data.runs)) {
+      throw Error('요약 형식을 지원하지 않습니다. 형식 2의 HTML 보고서를 선택해 주세요.');
+    }
+    if (data.runs.length > 10000) throw Error('한 번에 불러올 수 있는 보고서는 1만 건입니다.');
+    const results = [];
+    for (const entry of data.runs) {
+      const normalized = await normalize(entry);
+      if (normalized) results.push(normalized);
+    }
+    if (!results.length) throw Error('날짜와 집계 정보가 모두 기록된 요약이 없습니다.');
+    const omitted = data.runs.length - results.length;
+    if (omitted) results[0].warnings.push(skipped(omitted));
+    for (const row of results) row.id = await digest(row);
+    return results;
+  }
+
+  // Reject inconsistent backup fields even if the caller has recomputed the ID.
+  async function restore(record) {
+    const {id, run, date, stage, mode, group, total, unique, duplicates, recorded, warnings} = record || {};
+    if (!hash(id) || typeof run !== 'string' || !/^\d{0,32}$/.test(run) ||
+        typeof date !== 'string' || iso(date, []) !== date || !stages.includes(stage) ||
+        !modes.includes(mode) || (group !== '' && !hash(group)) ||
+        (total !== null && !count(total)) || (unique !== null && !count(unique)) ||
+        (unique === 0 && total > 0) ||
+        !(total === null || unique === null ? duplicates === null : count(duplicates) && total - unique === duplicates) ||
+        !(recorded === null || (mode === 'full' && count(unique) && count(recorded) && recorded <= unique)) ||
+        !Array.isArray(warnings) || warnings.length > messages.size + 1 ||
+        (unique === null) !== warnings.includes(warn.fallback) ||
+        !warnings.every(w => typeof w === 'string' && (messages.has(w) ||
+          /^날짜 또는 집계 정보가 불완전한 기록 [1-9]\d{0,3}건을 건너뛰었습니다\.$/.test(w)))) {
+      throw Error('백업의 집계 항목이나 형식이 올바르지 않습니다.');
+    }
+    const clean = {run, date, stage, mode, group, total, unique, duplicates, recorded, warnings: [...warnings]};
+    if (await digest(clean) !== id) throw Error('백업의 보고서 식별자와 집계 값이 일치하지 않습니다.');
+    return {...clean, id};
+  }
+
+  function reason(a, b) {
+    if (!a || !b) return '비교할 보고서 두 건을 선택해 주세요.';
+    if (a.id === b.id) return '서로 다른 보고서를 선택해 주세요.';
+    if (a.stage !== 'final' || b.stage !== 'final') return '최종 보고서끼리만 비교할 수 있습니다.';
+    if (a.mode === 'unknown' || b.mode === 'unknown') return '실행 방식을 확인할 수 없습니다.';
+    if (a.mode !== b.mode) return '실행 방식이 서로 다릅니다.';
+    if (!a.group || !b.group) return '집계 범위를 확인할 수 없습니다.';
+    if (a.group !== b.group) return '집계 범위가 서로 다릅니다.';
+    if ([a, b].some(r => r.warnings.includes(warn.fallback) || r.warnings.includes(warn.totals)))
+      return '고유 건수의 집계 기준을 확인할 수 없습니다.';
+    return '';
+  }
+
+  function values({total, unique, duplicates, recorded}) {
+    const missing = count(recorded) && count(unique) ? unique - recorded : null;
+    const rate = missing === null || !unique ? null : 100 * (recorded / unique);
+    return {total, unique, duplicates, recorded, missing, rate};
+  }
+
+  globalThis.Metrics = Object.freeze({read, restore, reason, values});
+})();
+</script>
+<script>(() => {
+  'use strict';
+
+  const FORMAT = 'report-center-3';
+  const STORE = 'reports';
+  const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+  const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+  function idOf(id) {
+    if (typeof id !== 'string' || !/^[a-f0-9]{64}$/i.test(id)) {
+      throw new Error('보고서 식별자가 올바르지 않습니다.');
+    }
+    return id.toLowerCase();
+  }
+
+  function defaults(report) {
+    return {
+      title: report.run ? '보고서 #' + report.run : '보고서 ' + report.date.slice(0, 10),
+      folder: '', tags: [], note: '', star: false, trash: false, state: 'unread', owner: ''
+    };
+  }
+
+  function text(value, limit, label, multiline = false) {
+    if (typeof value !== 'string' || value.length > limit || value.includes('\0') ||
+        (!multiline && /[\r\n]/.test(value))) {
+      throw new Error(label + ' 입력값을 확인해 주세요. 최대 ' + limit + '자입니다.');
+    }
+    return multiline ? value : value.trim();
+  }
+
+  // Never merge arbitrary input keys into a stored summary.
+  function metadata(changes) {
+    if (!isObject(changes)) throw new Error('보고서 관리 정보의 형식이 잘못되었습니다.');
+    const patch = {};
+    for (const [key, value] of Object.entries(changes)) {
+      switch (key) {
+        case 'title':
+          patch.title = text(value, 160, '제목');
+          if (!patch.title) throw new Error('보고서 제목을 입력해 주세요.');
+          break;
+        case 'folder': patch.folder = text(value, 80, '폴더'); break;
+        case 'owner': patch.owner = text(value, 80, '담당자'); break;
+        case 'note': patch.note = text(value, 10000, '메모', true); break;
+        case 'tags':
+          if (!Array.isArray(value) || value.length > 8) throw new Error('태그는 최대 8개까지 입력할 수 있습니다.');
+          patch.tags = [...new Set(Array.from(value, tag => text(tag, 40, '태그')))];
+          if (patch.tags.includes('')) throw new Error('빈 태그는 저장할 수 없습니다.');
+          break;
+        case 'star':
+        case 'trash':
+          if (typeof value !== 'boolean') throw new Error('즐겨찾기 또는 휴지통 값이 잘못되었습니다.');
+          patch[key] = value;
+          break;
+        case 'state':
+          if (!['unread', 'reading', 'done'].includes(value)) throw new Error('읽기 상태가 잘못되었습니다.');
+          patch.state = value;
+          break;
+        default: throw new Error('변경할 수 없는 항목이 포함되어 있습니다.');
+      }
+    }
+    return patch;
+  }
+
+  function storageError(error) {
+    return error?.name === 'QuotaExceededError'
+      ? new Error('브라우저 저장 공간이 부족합니다. 여유 공간을 확보한 뒤 다시 시도해 주세요.')
+      : new Error('이 브라우저의 로컬 보관함을 사용할 수 없습니다. 저장 권한을 확인해 주세요.');
+  }
+
+  function open() {
+    return new Promise((resolve, reject) => {
+      let request;
+      try { request = indexedDB.open(FORMAT, 1); }
+      catch (error) { reject(storageError(error)); return; }
+      let blocked = false;
+      request.onblocked = () => {
+        blocked = true;
+        reject(new Error('보관함을 사용 중인 다른 탭을 닫고 다시 시도해 주세요.'));
+      };
+      request.onupgradeneeded = () => request.result.createObjectStore(STORE, {keyPath: 'id'});
+      request.onerror = () => reject(storageError(request.error));
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => db.close();
+        if (blocked) db.close();
+        else resolve(db);
+      };
+    });
+  }
+
+  // Resolve only on commit, including any writes queued from read callbacks.
+  async function transact(mode, work) {
+    const db = await open();
+    try {
+      return await new Promise((resolve, reject) => {
+        let tx, result, failure;
+        try {
+          tx = db.transaction(STORE, mode);
+          tx.oncomplete = () => resolve(result);
+          tx.onabort = () => reject(failure || storageError(tx.error));
+          work(tx.objectStore(STORE), value => { result = value; }, error => {
+            failure = error;
+            tx.abort();
+          });
+        } catch (error) {
+          if (tx) tx.abort();
+          reject(storageError(error));
+        }
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  function load() {
+    return transact('readonly', (store, done) => {
+      const request = store.getAll();
+      request.onsuccess = () => done(request.result);
+    });
+  }
+
+  async function insert(reports, restoreMetadata) {
+    if (!Array.isArray(reports)) throw new Error('보고서 목록의 형식이 잘못되었습니다.');
+    // Complete hashing and validation before opening a single atomic transaction.
+    const items = new Map();
+    for (const raw of reports) {
+      if (!isObject(raw)) throw new Error('잘못된 보고서가 포함되어 있습니다.');
+      const id = idOf(raw.id);
+      let report;
+      try { report = await globalThis.Metrics.restore(raw); }
+      catch { throw new Error('보고서 요약을 검증하지 못했습니다. 원본 파일을 확인해 주세요.'); }
+      if (!report || id !== idOf(report.id)) throw new Error('보고서 식별자가 내용과 일치하지 않습니다.');
+      const fields = defaults(report);
+      if (restoreMetadata) {
+        for (const key of Object.keys(fields)) if (has(raw, key)) fields[key] = raw[key];
+      }
+      const clean = {...report, id, ...metadata(fields)};
+      if (!items.has(id)) items.set(id, clean);
+    }
+    if (!items.size) return 0;
+    return transact('readwrite', (store, done) => {
+      let inserted = 0;
+      for (const item of items.values()) {
+        const request = store.getKey(item.id);
+        request.onsuccess = () => {
+          if (request.result === undefined) {
+            store.add(item);
+            inserted++;
+          }
+          done(inserted);
+        };
+      }
+    });
+  }
+
+  async function edit(id, changes) {
+    const key = idOf(id);
+    const patch = metadata(changes);
+    return transact('readwrite', (store, done, abort) => {
+      const request = store.get(key);
+      request.onsuccess = () => {
+        if (!request.result) return abort(new Error('보관함에서 보고서를 찾지 못했습니다.'));
+        const updated = {...request.result, ...patch};
+        store.put(updated);
+        done(updated);
+      };
+    });
+  }
+
+  async function backup(ids = null) {
+    if (ids !== null && !Array.isArray(ids) && !(ids instanceof Set)) {
+      throw new Error('백업할 보고서 목록을 확인해 주세요.');
+    }
+    const selected = ids === null ? null : new Set(Array.from(ids, idOf));
+    const all = await load();
+    const reports = selected ? all.filter(item => selected.has(item.id)) : all;
+    if (selected && reports.length !== selected.size) throw new Error('선택한 보고서 중 일부를 찾지 못했습니다.');
+    return JSON.stringify({format: FORMAT, reports});
+  }
+
+  async function restore(jsonString) {
+    let data;
+    try { if (typeof jsonString === 'string') data = JSON.parse(jsonString); }
+    catch { throw new Error('백업 파일을 읽을 수 없습니다. JSON 형식을 확인해 주세요.'); }
+    if (!isObject(data) || data.format !== FORMAT || !Array.isArray(data.reports)) {
+      throw new Error('지원하지 않는 보관함 백업 형식입니다.');
+    }
+    return insert(data.reports, true);
+  }
+
+  globalThis.Shelf = Object.freeze({load, add: reports => insert(reports, false), edit, backup, restore});
+})();
+</script>
+<script>// Questions with exact answers never enter the inference path.
+(() => {
+  'use strict';
+  const labels = {total:'전체 입력', unique:'고유 URL', duplicates:'중복 병합', recorded:'HTTP 기록',
+                  missing:'기록 외 항목', rate:'HTTP 기록률'};
+  const keys = Object.keys(labels);
+  const number = n => n == null ? '—' : n.toLocaleString('ko-KR', {maximumFractionDigits:2});
+  function format(key, n) {
+    return n == null ? '미집계' : number(n) + (key === 'rate' ? '%' : '건');
+  }
+  function change(key, now, before) {
+    if (now == null || before == null) return '비교 불가';
+    const diff = now - before;
+    if (!diff) return '변동 없음';
+    const val = key === 'rate' && Math.abs(diff) < .005
+      ? '0.01%p 미만' : number(Math.abs(diff)) + (key === 'rate' ? '%p' : '건');
+    return val + (diff > 0 ? ' 증가' : ' 감소');
+  }
+  function reply(question, current, prior) {
+    const q = question.toLowerCase().replace(/\s/g,'');
+    const compare = /비교|이전|직전|증감|변화|늘었|줄었|차이|증가|감소/.test(q);
+    const use = new Set();
+    const ratio = /비율|퍼센트|기록률|기록율|응답률|응답율|%/.test(q);
+    const missing = /기록외|미기록|누락/.test(q);
+    const deduped = /중복(?:을)?(?:제거|제외)(?:한|후)/.test(q);
+    const duplicate = /중복/.test(q) && !deduped;
+    if (ratio && !missing && !duplicate) use.add('rate');
+    if (duplicate) use.add('duplicates');
+    if (deduped || /고유|유일|url|주소/.test(q)) use.add('unique');
+    if (/전체|입력|원본|총행|총몇/.test(q)) use.add('total');
+    if (missing) use.add('missing');
+    if (!missing && !ratio && /응답|기록|http/.test(q)) use.add('recorded');
+    if (!use.size && (compare || /통계|요약|집계|현황/.test(q))) keys.forEach(k=>use.add(k));
+    if (!use.size) return null;
+    if (compare) {
+      const why = Metrics.reason(current, prior);
+      if (why) return {text:why, keys:[], compare:false};
+    }
+    const values = Metrics.values(current);
+    const prev = compare && Metrics.values(prior);
+    const text = [...use].map(k=>{
+      const suffix = compare ? '  ·  '+format(k,prev[k])+' → '+format(k,values[k])+'  ('+change(k,values[k],prev[k])+')'
+                             : '  '+format(k,values[k]);
+      return labels[k]+suffix;
+    });
+    // Missing and duplicate percentages have different denominators from each other.
+    // A request for either of these must never show the response rate instead.
+    if (ratio) {
+      for (const [key, base] of [['missing','unique'],['duplicates','total']]) {
+        if (!use.has(key)) continue;
+        const percentage = v => v[base] && v[key] != null ? 100 * (v[key] / v[base]) : null;
+        const now = percentage(values);
+        const priorRate = compare ? percentage(prev) : null;
+        const label = labels[key]+' 비율 ('+labels[base]+' 기준)  ';
+        text.push(label + (compare ? format('rate',priorRate)+' → '+format('rate',now)+'  ('+
+          change('rate',now,priorRate)+')' : format('rate',now)));
+        use.add(base);
+      }
+    }
+    if (use.has('rate') && values.rate != null) text.push('기록 '+number(values.recorded)+'건 ÷ 고유 URL '+number(values.unique)+'건');
+    if (use.has('missing')) text.push('고유 건수에서 기록 건수를 뺀 값입니다. 생략이나 제외가 포함될 수 있습니다.');
+    if (current.mode === 'collect') text.push('이 보고서는 HTTP 확인을 생략했습니다.');
+    if (current.unique === null) text.push('고유 건수가 확인되지 않아 관련 비율을 계산할 수 없습니다.');
+    return {text:text.join('\n'),keys:[...use],compare};
+  }
+  function csv(rows) {
+    const escape = v => '"' + String(v ?? '').replaceAll('"','""') + '"';
+    const data = [['생성 시각(UTC)','실행 번호','판본',...keys.map(k=>labels[k]+(k==='rate'?'(%)':''))],
+      ...rows.map(r=>{
+        const v = Metrics.values(r);
+        return [r.date,r.run,r.stage,...keys.map(k=>k==='rate' && v[k]!=null
+          ? v[k].toLocaleString('en-US',{useGrouping:false,minimumFractionDigits:2,maximumFractionDigits:2}) : v[k])];
+      })];
+    return '\ufeff'+data.map(row=>row.map(escape).join(',')).join('\r\n');
+  }
+  // Numeric consistency only. It cannot prove the interpretation of a sentence.
+  function matchesCounts(text,report) {
+    const {total,unique,duplicates,recorded,missing,rate}=Metrics.values(report);
+    const counts=new Set([total,unique,duplicates,recorded,missing].filter(Number.isSafeInteger));
+    const percents=[rate,unique?100*missing/unique:null,total?100*duplicates/total:null]
+      .filter(Number.isFinite);
+    const tokens=text.replace(/(\d),(?=\d{3}\b)/g,'$1').matchAll(/(-?\d+(?:\.\d+)?)\s*(%?)/g);
+    for(const [,raw,unit] of tokens){
+      const n=Number(raw);
+      if(unit==='%'){
+        const precision=Math.min(6,raw.split('.')[1]?.length||0);
+        if(!percents.some(p=>Math.abs(p-n)<=0.5*10**(-precision)+1e-9))return false;
+      }else if(!counts.has(n))return false;
+    }
+    return true;
+  }
+  globalThis.Insights = Object.freeze({labels,keys,number,format,change,reply,csv,matchesCounts});
+})();
+</script>
+<script>'use strict';
+const $ = id => document.getElementById(id);
+const session = document.querySelector('meta[name=session]').content;
+const {labels,keys,number,format,change} = Insights;
+const esc = v => String(v??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const paths = {
+ home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ chart:'M3 3v18h18M7 13l4-5 4 4 6-7M16 5h5v5',
+ box:'M4 9h16v12H4zM2 4h20v5H2zM9 13h6',
+ chat:'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-6 4zM7 9h10M7 13h6',
+ settings:'M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z',
+ sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19',
+ moon:'M21 13a9 9 0 1 1-10-10c-3 7 3 13 10 10Z',
+ plus:'M12 5v14M5 12h14',close:'M5 5l14 14M5 19 19 5',
+ star:'m12 2 3 6.5 7 .8-5.2 5 1.5 7.2-6.3-3.6-6.3 3.6 1.5-7.2-5.2-5 7-.8Z',
+ arrow:'M5 12h14m-6-6 6 6-6 6',ext:'M10 5H4v15h15v-6M13 4h7v7M20 4l-9 9',
+ download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',file:'M5 3h10l4 4v14H5zM14 3v6h5M8 12h8M8 16h6',
+ edit:'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',fold:'M3 4h18v16H3zM9 4v16',
+ check:'M4 12l5 5L20 6',ring:'M20 12a8 8 0 1 1-8-8v8zM15 2v7h7a9 9 0 0 0-7-7Z',
+ arrowup:'M12 20V4M5 11l7-7 7 7',copy:'M9 9h12v12H9zM15 6V3H3v12h3',
+ layers:'m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+ back:'M20 12H4m6-6-6 6 6 6',trash:'M3 6h18m-12 0V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7'
+};
+const icon=(k,n=18)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[k]}"/></svg>`;
+const button=(action,label,symbol='',style='',value='')=>`<button class="${style}" type="button" data-do="${action}" data-v="${esc(value)}" aria-label="${esc(label)}" title="${esc(label)}">${symbol?icon(symbol):''}<span>${esc(label)}</span></button>`;
+const ib=(a,t,s,v='',extra='')=>button(a,t,s,'icon '+extra,v);
+const option=(v,t,k)=>`<option value="${esc(v)}" ${String(v)===String(k)?'selected':''}>${esc(t)}</option>`;
+const stages={basic:'기본판',final:'최종판',recovered:'복구본',unknown:'판본 미상'};
+const states={unread:'읽기 전',reading:'검토 중',done:'검토 완료'};
+const pages={home:'종합 현황',chart:'변경 이력',box:'보관함',chat:'집계 도우미',settings:'설정'};
+const fmt = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const date = r=>fmt.format(new Date(r.date)).replace(/\.\s/g,'.').replace(/\.(\d\d:\d\d)$/,' $1');
+const short = r=>date(r).slice(5,10).replace('.','/');
+const title = r=>r.title+(r.run && !r.title.includes('#'+r.run)?' #'+r.run:'');
+const label = r=>title(r)+' · '+date(r)+' · '+stages[r.stage];
+const source = r=>`<span class="chip">${stages[r.stage]}</span><span class="muted">${date(r)} KST</span>`;
+const dbkey='center3:';
+function read(key,fallback){try{return JSON.parse(localStorage.getItem(dbkey+key))??fallback;}catch{return fallback;}}
+function save(key,value){try{localStorage.setItem(dbkey+key,JSON.stringify(value));}catch{toast('화면 설정을 저장할 수 없습니다.');}}
+let records=[],live=[],curr,prior,shown=[],example=false;
+let route=read('page','home'),selected=read('current',''),base='',days=30,metric='rate',filter='',category='all',folder='',page=0;
+if (!Object.hasOwn(pages,route))route='home';
+const checked=new Set(),logs=new Map(),cache=new Map();
+const prefs={dark:read('dark',false),fold:read('fold',false),ai:read('ai',false),compact:read('compact',false),chart:read('chart',true),recent:read('recent',true)};
+const stats={calls:0,served:0,hits:0,ms:[],usage:[]};
+let job=null,model=null,timer,loading=false,storageError='';
+const archiveLink='https://passive-scan-report-archive.dhwns5285.chatgpt.site';
+function sample(){
+  return [162500,158400,153220,148190,141880,136300,133750,131700,128000,123220,118250,110100].map((unique,i)=>{
+    const recorded=Math.round(unique*[.968,.951,.957,.922,.944,.917,.899,.908,.926,.887,.901,.865][i]);
+    return {id:'demo'+i,date:new Date(Date.UTC(2026,11,26-i*2,1,30)).toISOString(),run:String(128-i),
+      title:'데이터 품질 보고서 #'+(128-i),stage:'final',mode:'full',group:'demo',
+      total:unique+27500-i*390,unique,duplicates:27500-i*390,recorded,warnings:[],tags:[],note:'',folder:'예시',state:i?'done':'reading',star:i===0,owner:'',trash:false};
+  });
+}
+function toast(message,delay=3800){
+  $('toast').textContent=message;$('toast').hidden=false;clearTimeout(timer);
+  timer=setTimeout(()=>$('toast').hidden=true,delay);
+}
+function alertBox(heading,body){
+  $('modal').innerHTML=`<div class="row"><h2 id="dialogtitle">${esc(heading)}</h2>${ib('close','닫기','close')}</div><p class="pre">${esc(body)}</p>`;
+  if(!$('modal').open)$('modal').showModal();
+}
+function fail(err){if($('modal').open && $('formerror'))$('formerror').textContent=err.message;else toast(err.message||String(err),7000);}
+function refreshSelection(){
+  live=records.filter(r=>!r.trash);
+  curr=live.find(r=>r.id===selected)||live[0];
+  selected=curr?.id||'';
+  const earlier=live.filter(r=>r.date<curr.date);
+  prior=live.find(r=>r.id===base && r.id!==selected)||earlier.find(r=>!Metrics.reason(curr,r))||earlier[0]||live.find(r=>r.id!==selected);
+  if(!example && selected)save('current',selected);
+}
+async function load(){
+  records=example?sample():await Shelf.load();
+  records.sort((a,b)=>b.date.localeCompare(a.date)||Number(b.stage==='final')-Number(a.stage==='final'));
+  refreshSelection();
+}
+function navigate(where){
+  if(!Object.hasOwn(pages,where))return;
+  route=where;save('page',where);render();window.scrollTo(0,0);$('content').focus({preventScroll:true});
+}
+function picker(id,rows,chosen,caption) {
+  return `<select aria-label="${caption}" id="${id}" ${!rows.length?'disabled':''}>${rows.length?rows.map(r=>option(r.id,label(r),chosen?.id)).join(''):option('','비교할 보고서 없음','')}</select>`;
+}
+function render(){
+  document.documentElement.dataset.theme=prefs.dark?'dark':'light';
+  document.body.classList.toggle('fold',prefs.fold);
+  document.body.classList.toggle('dense',prefs.compact);
+  $('nav').innerHTML=Object.entries(pages).map(([key,v])=>button('nav',v,key,key===route?'active':'',key)).join('');
+  $('nav').querySelector('.active').setAttribute('aria-current','page');
+  $('foot').innerHTML=`<a href="${archiveLink}" target="_blank" rel="noopener noreferrer">${icon('ext',16)}<span>기존 보고서 보관함</span></a>${button('fold',prefs.fold?'메뉴 펼치기':'메뉴 접기','fold')}`;
+  $('top').innerHTML=`<div class="line"><b class="mobile-title">보고서 센터</b><span class="desk">보고서 센터</span><span class="desk slash">/</span><strong class="desk">${pages[route]}</strong>${example?button('exit','예시 종료','close','sample'):'<span class="chip local"><i></i>로컬</span>'}</div><div class="line">${ib('theme',prefs.dark?'밝은 화면':'어두운 화면',prefs.dark?'sun':'moon')}${button('import',loading?'읽는 중':'가져오기','plus','primary')}</div>`;
+  const context=curr && !['box','settings'].includes(route);
+  const h=`<div class="heading"><div><h1>${pages[route]}</h1>${context?`<div class="line meta">${source(curr)}${example?'<b class="demo">예시 데이터</b>':''}</div>`:''}</div>
+    ${context?`<div class="line pick">${picker('current',live,curr,'현재 보고서')}${example?'':ib('edit','메모 및 분류','edit',selected)}</div>`:''}</div>`;
+  const issue=storageError?`<p class="warning">${esc(storageError)}</p>`:'';
+  const note=context && curr.warnings.length?`<p class="warning">${curr.warnings.map(esc).join(' ')}</p>`:'';
+  let body;
+  if(route==='settings')body=settings();
+  else if(route==='box' && records.length)body=archive();
+  else if(!curr)body=empty();
+  else if(route==='home')body=home();
+  else if(route==='chart')body=historyPanel();
+  else body=assistant();
+  $('content').innerHTML=h+issue+note+body;
+  if($('rows'))paintRows();
+  if($('messages'))paintMessages();
+}
+function empty(){
+  if(records.length)return `<section class="panel welcome"><h2>모든 보고서가 휴지통에 있습니다</h2>${button('bin','휴지통 열기','box','primary')}</section>`;
+  return `<section class="panel welcome"><div class="mark">${icon('layers',32)}</div><h2>보고서의 변화를 한눈에 확인하세요</h2>
+  <p>저장된 HTML 보고서나 집계 백업 파일을 이곳에 놓으세요.<br>원본은 그대로 두고 요약 수치만 이 브라우저에 보관합니다.</p>
+  <div class="line center">${button('import','파일 선택','plus','primary')}${button('demo','예시 둘러보기','chart')}</div></section>
+  <div class="empty-grid">${[['file','보고서 열기','요약이 포함된 형식 2 HTML을 지원합니다. 여러 파일을 함께 선택할 수 있습니다.'],['chart','이력 비교','같은 기준으로 집계된 최종 보고서 두 건을 선택해 변화량을 확인하세요.'],['chat','집계에 질문','건수와 비율은 바로 계산합니다. 로컬 AI 요약은 설정에서 선택할 수 있습니다.']].map(([i,t,d])=>`<article class="panel">${icon(i,22)}<h3>${t}</h3><p>${d}</p></article>`).join('')}</div>
+  <a class="old" href="${archiveLink}" target="_blank" rel="noopener noreferrer">기존 보고서 보관함 열기 ${icon('ext',15)}</a>`;
+}
+</script>
+<script>'use strict';
+function cards(){
+  const a=Metrics.values(curr), b=prior&&Metrics.values(prior);
+  const reason=Metrics.reason(curr,prior);
+  return '<div class="cards">'+['total','unique','duplicates','rate'].map((key,i)=>{
+    const val=a[key];
+    const delta=reason||val==null||b[key]==null?'':change(key,val,b[key]);
+    const tip=['중복을 포함한 행','중복을 제거한 건수','전체 입력 − 고유 URL','기록 건수 ÷ 고유 URL'][i];
+    return `<article class="panel kpi"><div class="row"><b>${labels[key]}</b>${icon(['file','layers','copy','ring'][i])}</div>
+    <div class="num">${number(val)}<small>${val==null?'':key==='rate'?'%':'건'}</small></div>
+    <div class="minor">${delta?`<b>${delta}</b> · 기준 대비`:curr.mode==='collect'&&key==='rate'?'확인 생략':tip}</div></article>`;
+  }).join('')+'</div>';
+}
+function quality(){
+  const v=Metrics.values(curr);
+  return `<article class="panel quality"><h2>HTTP 기록률</h2>
+  <div class="donut" style="--percent:${v.rate||0}%"><div><strong>${v.rate===null?'—':number(v.rate)+'%'}</strong><span>${v.unique==null?'고유 건수 미집계':'전체 '+number(v.unique)+'건'}</span></div></div>
+  <div class="row sub"><span><i></i>기록</span><b>${format('recorded',v.recorded)}</b></div>
+  <div class="row sub"><span><i class="off"></i>기록 외</span><b>${format('missing',v.missing)}</b></div>
+  <p class="minor">${curr.mode==='collect'?'HTTP 확인을 생략한 보고서입니다.':v.unique===0?'분모가 0이어서 기록률을 표시하지 않습니다.':'기록 외 항목에는 제외·생략·미확인이 포함될 수 있습니다.'}</p></article>`;
+}
+function range(){
+  const end=Date.parse(curr.date);
+  return live.filter(r=>r.id===selected || (!Metrics.reason(curr,r) && r.date<=curr.date && end-Date.parse(r.date)<days*86400000)).reverse();
+}
+function plot(){
+  const all=range(), values=all.map(r=>Metrics.values(r)[metric]), known=values.filter(n=>n!==null);
+  const header=`<div class="row plot-head"><h2>기록 추이</h2><div class="segments">${[7,30,90].map(n=>button('days',n+'일','',days===n?'on':'',n)).join('')}</div></div>
+  <div class="line hints"><select id="metric" aria-label="추이 항목">${keys.map(k=>option(k,labels[k],metric)).join('')}</select><span>기간 내 집계 ${number(known.length)}건</span></div>`;
+  if(known.length<2)return `<article class="panel">${header}<div class="nodata">${icon('chart',30)}<p>기간 내 같은 기준의 집계값이 두 건 이상 필요합니다.</p></div></article>`;
+  const width=560, height=174,left=64,right=24;
+  const max=Math.max(...known),min=Math.min(...known),pad=Math.max(1,(max-min)*.16);
+  const high=metric==='rate'?Math.min(100,Math.ceil(max+pad)):Math.ceil(max+pad);
+  const low=Math.max(0,Math.floor(min-pad));
+  const x=i=>left+i*(width-left-right)/(values.length-1);
+  const y=n=>12+(high-n)/(high-low)*height;
+  let path='',dots='',lines='',axis='',labelLast=-100;
+  const ticks=metric==='rate'?4:Math.min(4,high-low);
+  for(let i=0;i<=ticks;i++){
+    const v=high-(high-low)*i/ticks;
+    const caption=metric==='rate'?number(Math.round(v*10)/10)+'%':Intl.NumberFormat('ko-KR',{notation:'compact',maximumFractionDigits:2}).format(Math.round(v));
+    lines+=`<line x1="${left}" y1="${y(v)}" x2="${width-right}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="4 4"/><text x="${left-10}" y="${y(v)+4}" text-anchor="end">${caption}</text>`;
+  }
+  values.forEach((v,i)=>{
+    if(v!==null){
+      path+=(i>0&&values[i-1]!==null?'L':'M')+x(i)+' '+y(v);
+      if(values.length<=45 || i===values.length-1) dots+=`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--surface)" stroke="var(--green)" stroke-width="2.5"><title>${date(all[i])} · ${format(metric,v)}</title></circle>`;
+    }
+    if((x(i)-labelLast>=82 && width-right-x(i)>65)||i===values.length-1){
+      axis+=`<text x="${x(i)}" y="212" text-anchor="middle">${short(all[i])}</text>`;
+      labelLast=x(i);
+    }
+  });
+  const fill=known.length===values.length?`<path d="${path}L${x(values.length-1)} 186L${left} 186Z" fill="url(#wash)"/>`:'';
+  return `<article class="panel chart">${header}<svg viewBox="0 0 560 223" role="img" aria-label="${labels[metric]} · 최저 ${format(metric,min)}, 최고 ${format(metric,max)}">
+    <defs><linearGradient id="wash" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--green)" stop-opacity=".19"/><stop offset="1" stop-color="var(--green)" stop-opacity=".01"/></linearGradient></defs>
+    ${lines}${fill}<path d="${path}" fill="none" stroke="var(--green)" stroke-width="3" stroke-linejoin="round"/>${dots}${axis}</svg><div class="minor">생성 순서 기준 · ${short(all[0])} – ${short(all.at(-1))} · 집계가 없는 구간은 선을 잇지 않습니다.</div></article>`;
+}
+function home(){
+  const summary=cards()+(prefs.chart?`<div class="pair">${plot()}${quality()}</div>`:'');
+  const baseline=prior&&!Metrics.reason(curr,prior)?'증감 기준 · '+esc(label(prior)):'비교 기준 없음 · '+Metrics.reason(curr,prior);
+  if(!prefs.recent)return summary+'<div class="minor">'+baseline+'</div>';
+  return summary+`
+    <section class="panel"><div class="row"><h2>최근 보고서</h2>${button('nav','전체 보기','arrow','link','box')}</div>
+    <div class="scroll"><table><thead><tr><th>보고서명</th><th>생성 시각</th><th>고유 URL</th><th>기록률</th><th>검토 상태</th></tr></thead><tbody>
+    ${live.slice(0,5).map(r=>`<tr><td>${button('select',title(r),'','text-btn',r.id)}</td><td>${date(r)}</td><td>${number(r.unique)}</td><td>${format('rate',Metrics.values(r).rate)}</td><td><span class="chip ${r.state}">${states[r.state]}</span></td></tr>`).join('')}</tbody></table></div>
+    <p class="minor">${baseline}</p></section>`;
+}
+function historyPanel(){
+  const why=Metrics.reason(curr,prior),a=Metrics.values(curr),b=prior&&Metrics.values(prior);
+  return `<div class="panel"><div class="row wrap"><h2>두 보고서 비교</h2>${button('csv-compare','비교 수치 CSV','download','small')}</div>
+  <div class="selectors"><label>기준 보고서${picker('base',live.filter(r=>r.id!==selected),prior,'기준 보고서')}</label>
+  ${ib('switch','비교 방향 전환','arrow')}<label>선택 보고서${picker('second',live,curr,'선택 보고서')}</label></div>
+  ${why?`<p class="warning">${why} 증감은 표시하지 않습니다.</p>`:''}
+  <div class="scroll"><table><thead><tr><th>항목</th><th>기준</th><th>선택</th><th>변화</th></tr></thead><tbody>${keys.map(k=>`<tr><th>${labels[k]}</th><td>${b?format(k,b[k]):'—'}</td><td>${format(k,a[k])}</td><td>${why?'—':change(k,a[k],b[k])}</td></tr>`).join('')}</tbody></table></div>
+  <p class="minor">기록률은 고유 URL 중 HTTP 상태가 기록된 비율입니다. 두 비율의 차이는 퍼센트포인트(%p)로 표시합니다.</p></div>
+  <div class="pair">${plot()}${quality()}</div>`;
+}
+</script>
+<script>'use strict';
+
+function archive(){
+  const folders=[...new Set(records.map(r=>r.folder).filter(Boolean))].sort();
+  if(!folders.includes(folder))folder='';
+  return `<section class="panel"><div class="row wrap"><div class="segments">${[['all','전체'],['star','즐겨찾기'],['reading','검토 중'],['done','완료'],['trash','휴지통']].map(([v,t])=>button('cat',t,'',category===v?'on':'',v)).join('')}</div>
+  <div class="line"><input type="search" value="${esc(filter)}" id="query" aria-label="보고서 검색" placeholder="제목, 실행 번호, 태그, 메모">
+  <select id="folder" aria-label="폴더 선택">${option('','모든 폴더',folder)+folders.map(f=>option(f,f,folder)).join('')}</select></div></div>
+  <div id="rows"></div></section>
+  <div class="row wrap"><p class="minor">이 브라우저에 저장한 요약과 메모입니다. 가져오기를 눌러 백업 JSON을 복원할 수 있습니다.</p>
+  <a href="${archiveLink}" class="old" target="_blank" rel="noopener noreferrer">기존 보고서 보관함 ${icon('ext',15)}</a></div>`;
+}
+const size=25;
+function paintRows(){
+  const q=filter.toLowerCase().trim();
+  shown=records.filter(r=>(category==='trash' ? r.trash : !r.trash && (category==='all'||(category==='star'?r.star:r.state===category))) &&
+    (!folder||r.folder===folder) && (!q||[title(r),r.run,r.folder,...r.tags,r.note,r.owner].join(' ').toLowerCase().includes(q)));
+  const count=Math.max(1,Math.ceil(shown.length/size));
+  page=Math.max(0,Math.min(page,count-1));
+  const data=shown.slice(page*size,page*size+size);
+  const checkAll=data.length&&data.every(r=>checked.has(r.id));
+  const text=checked.size?checked.size+'건 백업':'전체 백업';
+  $('rows').innerHTML=`<div class="row wrap bar"><b>${number(shown.length)}건</b><div class="line">
+    ${checked.size?button('uncheck','선택 해제','','small'):''}${button('csv','검색 결과 CSV','download','small')}${example?'':button('backup',text,'box','small')}</div></div>
+    <div class="scroll"><table><thead><tr>${example?'':`<th><input type="checkbox" id="all" aria-label="현재 페이지 선택" ${checkAll?'checked':''}></th>`}
+    <th>보고서</th><th>생성 시각</th><th>판본</th><th>기록률</th><th>상태</th><th>관리</th></tr></thead><tbody>${data.map(r=>`<tr>
+      ${example?'':`<td><input type="checkbox" class="pick-row" aria-label="${esc(r.title)} 선택" value="${r.id}" ${checked.has(r.id)?'checked':''}></td>`}
+      <td><div class="line">${example||r.trash?'':ib('star',r.star?'즐겨찾기 해제':'즐겨찾기','star',r.id,r.star?'marked':'')}${r.trash?esc(title(r)):button('select',title(r),'','text-btn',r.id)}</div>
+      <small class="minor tags">${[r.folder,...r.tags.map(t=>'#'+t),r.owner].filter(Boolean).map(esc).join(' · ')}</small></td>
+      <td>${date(r)}</td><td>${stages[r.stage]}</td><td>${format('rate',Metrics.values(r).rate)}</td>
+      <td><span class="chip ${r.state}">${states[r.state]}</span></td>
+      <td>${example?'예시':r.trash?button('trash','복원','back','small',r.id):ib('edit','메모 및 분류','edit',r.id)+ib('trash','휴지통으로','trash',r.id)}</td></tr>`).join('')}
+    </tbody></table></div>${data.length?'':'<p class="muted">일치하는 보고서가 없습니다.</p>'}
+    <div class="line center bar">${page?ib('prev','이전 페이지','back'):''}${page+1} / ${count}${page+1<count?ib('next','다음 페이지','arrow'):''}</div>`;
+}
+function editDialog(r){
+  const field=(k,n,max)=>`<label>${n}<input name="${k}" value="${esc(r[k])}" maxlength="${max}" ${k==='title'?'required':''}></label>`;
+  $('modal').innerHTML=`<form id="edit-form" data-id="${r.id}"><div class="row"><h2 id="dialogtitle">메모 및 분류</h2>${ib('close','닫기','close')}</div>
+    ${field('title','제목',160)}<div class="two">${field('folder','폴더',80)}${field('owner','담당자',80)}</div>
+    <label>태그 · 쉼표로 구분, 최대 8개<input name="tags" value="${esc(r.tags.join(', '))}" maxlength="340"></label>
+    <label>검토 상태<select name="state">${Object.entries(states).map(([k,v])=>option(k,v,r.state)).join('')}</select></label>
+    <label>메모<textarea name="note" rows="6" maxlength="10000">${esc(r.note)}</textarea></label>
+    <div id="formerror" role="alert"></div><button class="primary" type="submit">저장하기</button></form>`;
+  $('modal').showModal();
+}
+function download(data,name,mime){
+  const blob=new Blob([data],{type:mime}),link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);link.download=(example?'example-':'')+name;
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),15000);
+}
+async function readHeader(file){
+  if(!window.Worker)return Metrics.read(file);
+  const code=$('metrics').textContent+'\nonmessage=async event=>{try{postMessage({items:await Metrics.read(event.data)})}catch(e){postMessage({error:e.message})}}';
+  const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+  let worker;
+  try{
+    worker=new Worker(url);
+    return await new Promise((resolve,reject)=>{
+      worker.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data.items);
+      worker.onerror=()=>reject(Error('요약 읽기에 실패했습니다. 브라우저에서 로컬 작업을 허용해 주세요.'));
+      worker.postMessage(file);
+    });
+  }finally{worker?.terminate();URL.revokeObjectURL(url);}
+}
+async function importFiles(files){
+  if(loading||!files.length)return;
+  loading=true;
+  document.querySelectorAll('[data-do=import]').forEach(el=>el.disabled=true);
+  const errors=[];
+  let added=0, processed=0,first='';
+  try{
+    for(const [i,file] of files.entries()){
+      toast(`불러오는 중 · ${i+1} / ${files.length}`,60000);
+      try{
+        if(/\.json$/i.test(file.name)){
+          if(file.size>128*1024*1024)throw Error('백업 파일은 128MB 이하만 지원합니다.');
+          added+=await Shelf.restore(await file.text());
+        }else{
+          const rows=await readHeader(file);
+          added+=await Shelf.add(rows);
+          if(!first)first=rows[0].id;
+        }
+        processed++;
+      }catch(error){errors.push(file.name+' · '+error.message);}
+    }
+    if(processed){
+      if(example)selected='';
+      example=false;base='';checked.clear();category='all';folder=filter='';page=0;
+      selected=first;
+      await load();loading=false;navigate(curr?'home':'box');
+    }
+    const done=`파일 ${processed}개 처리 · 새 요약 ${added}건 저장`;
+    toast(done+(processed&&!added?' · 기존 항목은 유지했습니다.':''));
+    if(errors.length)alertBox('가져오기 결과',done+'\n\n'+errors.join('\n'));
+  }finally{
+    loading=false;
+    document.querySelectorAll('[data-do=import]').forEach(el=>el.disabled=false);
+  }
+}
+</script>
+<script>'use strict';
+function assistant(){
+  const enabled=prefs.ai&&session&&!example;
+  return `<div class="pair assist"><section class="panel"><div class="row"><h2>숫자로 답하기</h2><span class="chip done">모델 호출 없음</span></div>
+   <div class="line wrap chips">${['전체 입력과 고유 URL','중복 건수','기록률 비교','기록 외 항목'].map(t=>button('ask',t,'','small',t)).join('')}</div>
+   <div id="messages" aria-live="polite"></div>
+   <form id="ask-form" class="line"><input id="question" aria-label="통계 질문" placeholder="예시 · 이전 보고서보다 기록률이 늘었어?" required maxlength="300" autocomplete="off"><button aria-label="질문 보내기" class="primary">${icon('arrowup')}</button></form>
+   <p class="minor">선택한 보고서의 질의 내역은 이 탭을 닫을 때까지 유지됩니다.</p></section>
+   <section class="panel"><h2>로컬 AI 요약</h2>
+   <p>${example?'예시 화면에서는 모델에 연결하지 않습니다.':!session?'독립형 HTML에서는 통계 질문만 지원합니다.':enabled?'선택한 보고서의 전체·고유·중복·기록 건수만 로컬 모델에 전달합니다.':'로컬 요약을 사용하려면 설정에서 켜 주세요.'}</p>
+   ${enabled?`<div class="stack">${button('ai','한 문장으로 요약','chat','','brief')}${button('ai','기록 현황 설명','file','','quality')}</div>`:button('nav','설정 열기','settings','','settings')}
+   <div id="pending"></div><hr><h3>집계 근거</h3>${keys.slice(0,4).map(k=>`<div class="row sub">${labels[k]}<b>${format(k,curr[k])}</b></div>`).join('')}
+   <p class="minor">${prior?'비교 기준 · '+esc(label(prior)):'비교할 기록이 없습니다.'}</p>
+   ${button('nav','비교 기준 선택','chart','link','chart')}</section></div>`;
+}
+function paintMessages(){
+  if(!$('messages'))return;
+  const list=logs.get(selected)||[];
+  $('messages').innerHTML=list.length?list.map((m,i)=>`<article class="answer"><b>${esc(m.question)}</b><div class="pre">${esc(m.text)}</div>
+    <div class="minor">${esc(m.footer)}</div>${m.ai?button('flag',m.flag?'검토 표시 해제':'검토 필요 표시','','link',i):''}</article>`).join(''):
+    '<div class="nodata">'+icon('chat',30)+'<p>위 질문을 선택하거나 원하는 통계를 입력하세요.</p></div>';
+  $('messages').scrollTop=$('messages').scrollHeight;
+  $('pending').innerHTML=job?`<div class="line"><span id="elapsed">요약 중</span>${button('cancel','취소','close','small')}</div>`:'';
+  document.querySelectorAll('[data-do=ai]').forEach(b=>b.disabled=Boolean(job));
+}
+function addMessage(m){
+  const list=logs.get(selected)||[];
+  list.push(m);logs.set(selected,list.slice(-40));paintMessages();
+}
+function ask(question){
+  const explicitPrior=/이전|직전/.test(question);
+  const baseline=explicitPrior?live.find(r=>r.date<curr.date&&!Metrics.reason(curr,r)):prior;
+  const answer=Insights.reply(question,curr,baseline);
+  stats.served++;
+  addMessage({question,text:answer?.text||'전체 입력, 고유 URL, 중복 수, HTTP 기록률, 이전 기록과의 비교를 질문할 수 있습니다.',
+    footer:'내부 계산 · '+new Date().toLocaleTimeString('ko-KR')+' · '+label(curr)+(answer?.compare?' / 기준 '+label(baseline):'')});
+}
+async function api(path,data,signal){
+  const res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Report-Center':session},body:JSON.stringify(data),signal});
+  if(!res.ok)throw Error((await res.json()).error||'요청에 실패했습니다.');
+  return res;
+}
+function stop(){
+  if(!job)return;
+  api('cancel',{job:job.id}).catch(()=>{});
+  job.controller.abort();
+}
+async function narrate(style){
+  if(job||!prefs.ai||!session||example)return;
+  const r=curr, {total,unique,duplicates,recorded}=r;
+  if(unique==null || total==null || recorded==null){
+    toast('집계가 불완전해 요약을 요청하지 않았습니다. 집계 근거를 확인하세요.');
+    return;
+  }
+  const key=r.id+':'+style, question=style==='brief'?'한 문장으로 요약':'기록 현황 설명';
+  const footer='로컬 AI · '+label(r)+' · 원본 집계와 대조하세요.';
+  if(cache.has(key)){
+    stats.hits++;addMessage({ai:true,question,text:cache.get(key),footer:footer+' · 저장된 답변'});return;
+  }
+  const controller=new AbortController(), id=crypto.randomUUID();
+  const stamp=()=>new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+  const msg={ai:true,question,text:'',footer:'로컬 AI · 생성 중 · 아직 검증되지 않은 초안입니다.'};
+  job={id,controller};
+  addMessage(msg);
+  const start=performance.now(), clock=setInterval(()=>{
+    if($('elapsed'))$('elapsed').textContent=`요약 중 · ${Math.floor((performance.now()-start)/1000)}초`;
+  },500);
+  const deadline=setTimeout(stop,185000);
+  let usage=null, done=false;
+  try{
+    stats.calls++;
+    const response=await api('explain',{total,unique,duplicates,recorded,style,job:id},controller.signal);
+    const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let rest='';
+    for(;;){
+      const chunk=await reader.read();
+      if(chunk.done)break;
+      const lines=(rest+chunk.value).split('\n');rest=lines.pop();
+      for(const line of lines){
+        const part=JSON.parse(line);
+        if(part.error)throw Error(part.error);
+        if(part.cancelled)throw new DOMException('취소','AbortError');
+        if(part.text)msg.text+=part.text;
+        if(part.inputTokens!=null)usage=part;
+        done=done||part.done;
+      }
+      if(selected===r.id)paintMessages();
+    }
+    if(!done||!msg.text.trim())throw Error('요약이 완료되지 않았습니다.');
+    stats.ms.push(performance.now()-start);if(usage)stats.usage.push(usage);
+    if(!Insights.matchesCounts(msg.text,r)){
+      msg.text='원본에서 확인할 수 없는 숫자가 있어 요약을 표시하지 않았습니다. 집계 근거를 확인하세요.';
+      msg.footer='로컬 AI · 수치 확인 필요';
+    }else{
+      msg.footer=footer+' · '+stamp();
+      cache.set(key,msg.text);
+    }
+  }catch(err){
+    msg.text=err.name==='AbortError'?'요약을 취소했습니다.':err.message+' · 연결 상태를 확인하고 다시 시도하세요.';
+    msg.footer='로컬 AI · 미완료';
+  }finally{
+    clearInterval(clock);clearTimeout(deadline);job=null;paintMessages();
+  }
+}
+</script>
+<script>'use strict';
+function settings(){
+  const toggle=(id,label,desc,disabled=false)=>`<label class="setting"><span><b>${label}</b><small>${desc}</small></span><input type="checkbox" role="switch" data-pref="${id}" ${prefs[id]?'checked':''} ${disabled?'disabled':''}></label>`;
+  const times=stats.ms, sum=k=>number(stats.usage.reduce((n,i)=>n+i[k],0));
+  const usage=stats.usage.length?sum('inputTokens')+' / '+sum('outputTokens'):'제공 기록 없음';
+  return `<div class="two"><div class="stack"><section class="panel"><h2>화면 설정</h2>
+    ${toggle('dark','다크 모드','이 브라우저에 표시 방식을 저장합니다.')}
+    ${toggle('chart','그래프 표시','종합 현황에서 기록 추이와 기록률을 확인합니다.')}
+    ${toggle('recent','최근 보고서 표시','종합 현황에서 최근 다섯 건을 보여 줍니다.')}
+    ${toggle('compact','간결한 목록','표의 행 간격을 줄입니다.')}
+    ${toggle('fold','메뉴 접기','넓은 화면에서 아이콘만 표시합니다.')}</section>
+    <section class="panel"><h2>로컬 보관함</h2>
+    <p>브라우저와 포트에 따라 보관함이 구분됩니다. 브라우저 데이터를 지우기 전에 백업하세요. 복원할 때는 가져오기에서 JSON을 선택합니다.</p>
+    <div class="row sub">${example?'예시 모드':'저장된 요약 · 휴지통 포함'} <b>${example?'—':number(records.length)+'건'}</b></div>
+    <div class="row sub">요약과 메모의 JSON 크기 <b>${example?'—':number(Math.ceil(new Blob([JSON.stringify(records)]).size/1024))+' KB'}</b></div>
+    ${!example&&records.length?button('backup-all','전체 백업','download','small'):''}</section></div>
+    <div class="stack"><section class="panel"><h2>로컬 모델</h2>
+    ${toggle('ai','필요할 때만 AI 요약 사용',session?'집계 도우미에서 요약을 요청할 때만 모델을 호출합니다.':'Python 로컬 뷰어에서 사용할 수 있습니다.',!session)}
+    <p>${model?esc(model.model)+' · '+(model.connected?'포트 연결됨':'포트 응답 없음'):'기존 Halogen 설정을 사용합니다.'}</p>
+    ${session?button('check','연결 확인','check','small'):''}
+    <p class="minor">연결 확인은 로컬 포트의 응답만 확인합니다. 모델의 실제 답변 여부는 요약을 요청하면 확인할 수 있습니다.</p></section>
+    <section class="panel"><h2>이 탭의 사용량</h2>
+    ${[['내부 계산 응답',stats.served+'회'],['로컬 요약 요청',stats.calls+'회'],['저장된 요약 재사용',stats.hits+'회'],['평균 / 최장 응답',times.length?(times.reduce((a,b)=>a+b)/times.length/1000).toFixed(1)+'초 / '+(Math.max(...times)/1000).toFixed(1)+'초':'—'],['입력 / 출력 토큰',usage]].map(([k,v])=>`<div class="row sub">${k}<b>${v}</b></div>`).join('')}
+    <p class="minor">토큰 수는 사용량을 반환한 완료 요청만 합산합니다.</p>${button('clear','요약 캐시 비우기','','small')}</section></div></div>`;
+}
+
+async function click(el){
+  const a=el.dataset.do,v=el.dataset.v,r=records.find(x=>x.id===v);
+  switch(a){
+    case 'nav':navigate(v);break;
+    case 'import':if(!loading)$('files').click();break;
+    case 'close':$('modal').close();break;
+    case 'demo':example=true;selected=base='';await load();navigate('home');break;
+    case 'exit':example=false;selected=base='';records=[];refreshSelection();await load();navigate('home');break;
+    case 'theme':case 'fold':{
+      const k=a==='theme'?'dark':'fold';prefs[k]=!prefs[k];save(k,prefs[k]);render();break;
+    }
+    case 'days':days=+v;render();break;
+    case 'select':selected=v;base='';refreshSelection();navigate('home');break;
+    case 'switch':if(prior){base=selected;selected=prior.id;refreshSelection();render();}break;
+    case 'bin':category='trash';filter=folder='';navigate('box');break;
+    case 'cat':category=v;page=0;checked.clear();render();break;
+    case 'star':case 'trash':{
+      if(example||!r)return;
+      await Shelf.edit(v,{[a]:!r[a]});checked.delete(v);await load();render();
+      if(a==='trash')toast(r.trash?'복원했습니다.':'휴지통으로 옮겼습니다.');break;
+    }
+    case 'next':case 'prev':page+=a==='next'?1:-1;paintRows();break;
+    case 'edit':if(!example&&r)editDialog(r);break;
+    case 'uncheck':checked.clear();paintRows();break;
+    case 'backup':case 'backup-all':{
+      if(example)return;
+      const ids=a==='backup'&&checked.size?checked:null;
+      const json=await Shelf.backup(ids);
+      download(json,'Report_Center_Backup.json','application/json');break;
+    }
+    case 'csv':case 'csv-compare':{
+      const rows=a==='csv'?shown:[prior,curr].filter(Boolean);
+      if(!rows.length)return toast('내보낼 집계가 없습니다.');
+      download(Insights.csv(rows),'Report_Center_Metrics.csv','text/csv;charset=utf-8');break;
+    }
+    case 'ask':ask(v);break;
+    case 'ai':await narrate(v);break;
+    case 'cancel':stop();break;
+    case 'clear':cache.clear();toast('저장된 요약을 비웠습니다.');break;
+    case 'flag':{
+      const m=logs.get(selected)[+v];m.flag=!m.flag;paintMessages();break;
+    }
+    case 'check':
+      el.disabled=true;
+      try{model=await (await api('status',{})).json();if(route==='settings')render();}
+      finally{el.disabled=false;}
+      break;
+  }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-do]');
+  if(b)click(b).catch(fail);
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='ask-form'){
+    const q=$('question').value.trim();if(q)ask(q);$('question').value='';return;
+  }
+  if(e.target.id==='edit-form'){
+    const data=Object.fromEntries(new FormData(e.target));
+    data.tags=data.tags.split(',').map(t=>t.trim()).filter(Boolean);
+    Shelf.edit(e.target.dataset.id,data).then(async()=>{
+      $('modal').close();await load();render();toast('메모와 분류를 저장했습니다.');
+    }).catch(fail);
+  }
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='files'){
+    const files=Array.from(t.files);t.value='';importFiles(files).catch(fail);
+  }else if(t.id==='current'||t.id==='second'){
+    selected=t.value;base=t.id==='second'&&prior?.id!==selected?prior?.id:'';refreshSelection();render();
+  }else if(t.id==='base'){
+    base=t.value;refreshSelection();render();
+  }else if(t.id==='metric'){
+    metric=t.value;render();
+  }else if(t.id==='folder'){
+    folder=t.value;page=0;checked.clear();paintRows();
+  }else if(t.id==='all'||t.classList.contains('pick-row')){
+    const ids=t.id==='all'?shown.slice(page*size,page*size+size).map(r=>r.id):[t.value];
+    ids.forEach(id=>t.checked?checked.add(id):checked.delete(id));paintRows();
+  }else if(t.dataset.pref){
+    const k=t.dataset.pref;prefs[k]=t.checked;save(k,t.checked);
+    if(k==='ai'&&!prefs.ai)stop();
+    render();
+  }
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='query'){filter=e.target.value;page=0;checked.clear();paintRows();}
+});
+window.addEventListener('dragover',e=>{e.preventDefault();});
+window.addEventListener('drop',e=>{
+  e.preventDefault();
+  if(!$('modal').open)importFiles(Array.from(e.dataTransfer.files)).catch(fail);
+});
+window.addEventListener('pagehide',()=>{
+  if(job)fetch('/cancel',{method:'POST',headers:{'Content-Type':'application/json','X-Report-Center':session},
+    body:JSON.stringify({job:job.id}),keepalive:true}).catch(()=>{});
+});
+load().catch(e=>{storageError=e.message;}).finally(render);
+</script>
+</body>
+</html>

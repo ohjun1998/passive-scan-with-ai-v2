@@ -1,4 +1,14 @@
-# Passive Scan with AI v2
+# Passive Scan with AI
+
+## v3.0 보고서 센터
+
+저장된 HTML의 집계 수치를 한눈에 보고, 두 보고서의 차이와 7일·30일·90일 추이를 비교할 수 있습니다. 집계 질문은 브라우저에서 계산합니다. Python 뷰어에서는 기존 Halogen 설정을 사용해 요약을 요청할 수 있습니다.
+
+- [독립형 HTML 다운로드](https://github.com/ohjun1998/passive-scan-with-ai-v2/raw/refs/heads/main/report_center/Report_Center_v3.html) · [기능과 사용 방법](report_center/README.md)
+- 저장소 루트에서 `python3 report_center`를 실행한 뒤 **가져오기**로 저장된 형식 2의 HTML을 선택하세요.
+- 새 보관함은 이 브라우저에 요약과 메모를 저장합니다. 기존 보고서 파일, 비공개 보관함과 로컬 모델 설정은 그대로 유지됩니다.
+
+## 기존 v2 보고서와 실행 환경
 
 GitHub Actions에서 URL을 수집하고 HTML 보고서를 만들거나, 이미 저장한 웹 트래픽과 Passive Scan 결과를 로컬에서 분석합니다. URL별 응답 상태, 이전 결과와의 차이, 검토 후보를 HTML 대시보드에서 확인할 수 있습니다.
 
